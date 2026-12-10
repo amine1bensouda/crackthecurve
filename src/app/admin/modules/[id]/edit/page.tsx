@@ -1,12 +1,23 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import ModuleForm from '@/components/Admin/ModuleForm';
+import ModuleQuizOrder from '@/components/Admin/ModuleQuizOrder';
 
 export default async function EditModulePage({ params }: { params: { id: string } }) {
   const moduleItem = await prisma.module.findUnique({
     where: { id: params.id },
     include: {
       course: true,
+      quizzes: {
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          order: true,
+          _count: { select: { questions: true } },
+        },
+        orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
+      },
     },
   });
 
@@ -32,6 +43,14 @@ export default async function EditModulePage({ params }: { params: { id: string 
         <p className="text-gray-600">Modify module information</p>
       </div>
       <ModuleForm initialData={moduleData} />
+      <ModuleQuizOrder
+        quizzes={moduleItem.quizzes.map((quiz) => ({
+          id: quiz.id,
+          title: quiz.title,
+          slug: quiz.slug,
+          questionCount: quiz._count.questions,
+        }))}
+      />
     </div>
   );
 }
