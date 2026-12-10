@@ -233,6 +233,19 @@ model CustomPage {
   @@index([status, publishedAt])
 }
 
+/** Contenu éditable de la page publique /quiz. */
+model SiteSettings {
+  id                   String   @id @default("default")
+  examsTitle           String   @default("All Quizzes")
+  examsSubtitle        String   @default("{count} available to prepare for your licensing and certification exams")
+  examsLandingHtml     String?
+  examsMetaTitle       String?
+  examsMetaDescription String?
+  updatedAt            DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
 model QuizAttempt {
   id             String   @id @default(cuid())
   userId         String
