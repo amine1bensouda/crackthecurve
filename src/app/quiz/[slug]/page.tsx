@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { getQuizBySlug } from '@/lib/wordpress';
 import QuizPlayer from '@/components/Quiz/QuizPlayer';
 import QuizImage from '@/components/Common/QuizImage';
-import CommentsSection from '@/components/Comments/CommentsSection';
 import QuizSchema from '@/components/SEO/QuizSchema';
 import QuizQuestionsSeoContent from '@/components/SEO/QuizQuestionsSeoContent';
 import BreadcrumbSchema from '@/components/SEO/BreadcrumbSchema';
@@ -12,6 +11,7 @@ import { SITE_URL } from '@/lib/constants';
 import { stripHtml, formatDuration, difficultyToEnglish, categoryToEnglish } from '@/lib/utils';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import { buildQuizFaqs, buildQuizIntro } from '@/lib/seo-content';
+import { generateQuizAbout } from '@/lib/quiz-about-ai';
 import { resolveSeoDescription, resolveSeoTitle, buildQuizPublicTitle } from '@/lib/seo-meta';
 
 export const revalidate = 3600; // Revalider toutes les heures
@@ -136,9 +136,20 @@ export default async function QuizPage({ params }: PageProps) {
   const duration = quiz.acf?.duree_estimee;
   const questionCount = quiz.acf?.nombre_questions || 0;
   const canonicalSlug = quiz.slug || decodedSlug;
-  
+
   // Ne pas afficher "Level" si vide ou ancienne valeur par défaut "Moyen"
   const showDifficulty = difficulty && String(difficulty).trim() !== '' && difficulty !== 'Moyen';
+  const aboutParagraphs = await generateQuizAbout({
+    slug: canonicalSlug,
+    title: rawTitle,
+    category: quiz.acf?.categorie,
+    difficulty: showDifficulty ? difficulty : undefined,
+    questionCount,
+    durationMinutes: duration,
+    questionTexts: (quiz.acf?.questions || []).map(
+      (question) => question.texte_question || question.title?.rendered || ''
+    ),
+  });
   // Compter le nombre de métadonnées à afficher
   const metadataCount = [
     duration && duration > 0,
@@ -270,9 +281,16 @@ export default async function QuizPage({ params }: PageProps) {
 
           <QuizPlayer quiz={quiz} />
 
-          <div className="mt-12">
-            <CommentsSection targetType="quiz" targetSlug={canonicalSlug} />
-          </div>
+          {aboutParagraphs.length > 0 && (
+            <section className="mt-12 rounded-[10px] border border-[#eae2d2] bg-white p-6 shadow-[0_2px_10px_rgba(44,60,94,0.04)] md:p-8">
+              <h2 className="font-display mb-4 text-2xl font-semibold text-[#2c3c5e]">About this quiz</h2>
+              <div className="space-y-4 text-base leading-relaxed text-[#6b7180] md:text-lg">
+                {aboutParagraphs.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </>

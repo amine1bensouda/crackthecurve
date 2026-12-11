@@ -53,12 +53,14 @@ function isRetiredModelError(status: number | undefined, body: string): boolean 
   return /model[^\n]{0,80}(not found|decommission|does not exist|retired|no longer)|unknown model|invalid model|model_not_found/i.test(body);
 }
 
-async function callModel(
+async function postChat(
   baseUrl: string,
   apiKey: string,
   model: string,
-  items: TypedGradeItem[]
-): Promise<{ id: string; correct: boolean }[]> {
+  temperature: number,
+  messages: { role: string; content: string }[],
+  timeoutMs: number
+): Promise<string> {
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -67,28 +69,15 @@ async function callModel(
     },
     body: JSON.stringify({
       model,
-      temperature: 0,
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        {
-          role: 'user',
-          content: `Grade only these typed answers. If expected contains several acceptable values, they are separated by ---.\n${JSON.stringify(
-            items.map((item) => ({
-              id: item.id,
-              prompt: item.prompt,
-              expected: item.expected,
-              answer: item.answer,
-            }))
-          )}`,
-        },
-      ],
+      temperature,
+      messages,
     }),
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   const raw = await response.text();
   if (!response.ok) {
-    const error = new Error(`AI grade failed (${response.status})`) as Error & {
+    const error = new Error(`AI request failed (${response.status})`) as Error & {
       status?: number;
       body?: string;
     };
@@ -100,8 +89,84 @@ async function callModel(
   const payload = JSON.parse(raw);
   const content = payload?.choices?.[0]?.message?.content;
   if (typeof content !== 'string' || !content.trim()) {
-    throw new Error('AI grade response is empty');
+    throw new Error('AI response is empty');
   }
+  return content;
+}
+
+async function postChatWithModelFallback(
+  baseUrl: string,
+  apiKey: string,
+  model: string,
+  temperature: number,
+  messages: { role: string; content: string }[],
+  timeoutMs: number
+): Promise<string> {
+  const isGroq = /groq\.com/i.test(baseUrl);
+  try {
+    return await postChat(baseUrl, apiKey, model, temperature, messages, timeoutMs);
+  } catch (error) {
+    const status = (error as { status?: number }).status;
+    const body = String((error as { body?: string }).body || (error as Error).message || '');
+    if (isGroq && model !== GROQ_MODEL && isRetiredModelError(status, body)) {
+      return postChat(baseUrl, apiKey, GROQ_MODEL, temperature, messages, timeoutMs);
+    }
+    throw error;
+  }
+}
+
+export async function completeQuizAiChat(options: {
+  system: string;
+  user: string;
+  temperature?: number;
+  timeoutMs?: number;
+}): Promise<string> {
+  const apiKey = process.env.QUIZ_AI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error('QUIZ_AI_API_KEY missing');
+  }
+  const baseUrl = (process.env.QUIZ_AI_BASE_URL || DEFAULT_BASE_URL).trim().replace(/\/$/, '');
+  const model = resolveQuizAiModel(baseUrl, process.env.QUIZ_AI_MODEL);
+  return postChatWithModelFallback(
+    baseUrl,
+    apiKey,
+    model,
+    options.temperature ?? 0,
+    [
+      { role: 'system', content: options.system },
+      { role: 'user', content: options.user },
+    ],
+    options.timeoutMs ?? 60000
+  );
+}
+
+async function callModel(
+  baseUrl: string,
+  apiKey: string,
+  model: string,
+  items: TypedGradeItem[]
+): Promise<{ id: string; correct: boolean }[]> {
+  const content = await postChatWithModelFallback(
+    baseUrl,
+    apiKey,
+    model,
+    0,
+    [
+      { role: 'system', content: SYSTEM_PROMPT },
+      {
+        role: 'user',
+        content: `Grade only these typed answers. If expected contains several acceptable values, they are separated by ---.\n${JSON.stringify(
+          items.map((item) => ({
+            id: item.id,
+            prompt: item.prompt,
+            expected: item.expected,
+            answer: item.answer,
+          }))
+        )}`,
+      },
+    ],
+    60000
+  );
   return parseGradeJson(content);
 }
 
@@ -111,17 +176,7 @@ async function gradeBatch(
   model: string,
   items: TypedGradeItem[]
 ): Promise<{ id: string; correct: boolean }[]> {
-  const isGroq = /groq\.com/i.test(baseUrl);
-  try {
-    return await callModel(baseUrl, apiKey, model, items);
-  } catch (error) {
-    const status = (error as { status?: number }).status;
-    const body = String((error as { body?: string }).body || (error as Error).message || '');
-    if (isGroq && model !== GROQ_MODEL && isRetiredModelError(status, body)) {
-      return callModel(baseUrl, apiKey, GROQ_MODEL, items);
-    }
-    throw error;
-  }
+  return callModel(baseUrl, apiKey, model, items);
 }
 
 function asItem(raw: unknown): TypedGradeItem | null {

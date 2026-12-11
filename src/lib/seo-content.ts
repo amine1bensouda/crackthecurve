@@ -173,6 +173,98 @@ export function buildStudyTip(percentage: number, category?: string): string {
   return `Focus on ${topic} fundamentals before the next quiz. Re-read explanations for incorrect answers, then retake to measure improvement.`;
 }
 
+function withoutDashPunctuation(value: string): string {
+  return value
+    .replace(/\s*[—–]\s*/g, ', ')
+    .replace(/\s+,/g, ',')
+    .replace(/,{2,}/g, ',')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^,+|,+$/g, '')
+    .trim();
+}
+
+function joinPlainList(items: string[]): string {
+  if (items.length <= 1) return items[0] || '';
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+}
+
+/**
+ * Texte « About this quiz » : explique les questions, sans tiret long.
+ */
+export function buildQuizAbout(params: {
+  title: string;
+  category?: string;
+  difficulty?: string;
+  questionCount?: number;
+  durationMinutes?: number;
+  questionTexts?: string[];
+}): string[] {
+  const title = withoutDashPunctuation(params.title);
+  const category = params.category ? withoutDashPunctuation(categoryToEnglish(params.category)) : '';
+  const difficulty = params.difficulty
+    ? withoutDashPunctuation(difficultyToEnglish(params.difficulty))
+    : '';
+  const questionCount =
+    params.questionCount && params.questionCount > 0 ? params.questionCount : null;
+  const duration =
+    params.durationMinutes && params.durationMinutes > 0
+      ? formatDuration(params.durationMinutes)
+      : null;
+
+  const snippets = (params.questionTexts || [])
+    .map((text) =>
+      withoutDashPunctuation(
+        stripHtml(text)
+          .replace(/\$+/g, ' ')
+          .replace(/\s+/g, ' ')
+      )
+    )
+    .filter((text) => text.length > 24 && !/^Question\s+\d+$/i.test(text))
+    .slice(0, 3)
+    .map((text) => {
+      if (text.length <= 120) return text;
+      const cut = text.slice(0, 117);
+      const lastSpace = cut.lastIndexOf(' ');
+      return `${(lastSpace > 60 ? cut.slice(0, lastSpace) : cut).trim()}...`;
+    });
+
+  const paragraphs: string[] = [];
+
+  if (questionCount) {
+    paragraphs.push(
+      withoutDashPunctuation(
+        `This quiz includes ${questionCount} question${questionCount === 1 ? '' : 's'}${
+          category ? ` on ${category}` : ''
+        }${difficulty ? ` at ${difficulty} level` : ''}${
+          duration ? `, and it takes about ${duration}` : ''
+        }.`
+      )
+    );
+  } else if (title) {
+    paragraphs.push(
+      withoutDashPunctuation(
+        `${title} is a practice quiz${category ? ` on ${category}` : ''}${
+          duration ? ` that takes about ${duration}` : ''
+        }.`
+      )
+    );
+  }
+
+  paragraphs.push(
+    withoutDashPunctuation(
+      snippets.length > 0
+        ? `The questions ask you to work through problems such as ${joinPlainList(
+            snippets
+          )}. Read each question carefully, submit your answer, and check your score when the quiz ends.`
+        : `Read each question carefully, submit your answer, and check your score when the quiz ends. You can retake the same questions to practice these skills again.`
+    )
+  );
+
+  return paragraphs.filter((paragraph) => paragraph.length > 0 && !paragraph.includes('—'));
+}
+
 /** Snippets texte pour différencier l'intro SEO d'un quiz. */
 export function extractQuestionSnippets(
   questions: Array<{ texte_question?: string; title?: { rendered?: string } }>,
