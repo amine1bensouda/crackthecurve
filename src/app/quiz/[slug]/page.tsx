@@ -9,7 +9,6 @@ import BreadcrumbSchema from '@/components/SEO/BreadcrumbSchema';
 import FaqSchema from '@/components/SEO/FaqSchema';
 import { SITE_URL } from '@/lib/constants';
 import { stripHtml, formatDuration, difficultyToEnglish, categoryToEnglish } from '@/lib/utils';
-import { sanitizeHtml } from '@/lib/sanitize-html';
 import { buildQuizFaqs, buildQuizIntro } from '@/lib/seo-content';
 import { generateQuizAbout } from '@/lib/quiz-about-ai';
 import { resolveSeoDescription, resolveSeoTitle, buildQuizPublicTitle } from '@/lib/seo-meta';
@@ -113,19 +112,6 @@ export default async function QuizPage({ params }: PageProps) {
     category: quiz.acf?.categorie,
     slug: quiz.slug || decodedSlug,
   });
-  const description = quiz.excerpt?.rendered || '';
-  // Si l'admin a renseigné une meta description, l'afficher en intro (c'est le texte le plus pertinent)
-  const seoDescForIntro = (quiz.metaDescription || '').trim();
-  const intro = seoDescForIntro
-    ? seoDescForIntro
-    : buildQuizIntro({
-        title,
-        category: quiz.acf?.categorie,
-        difficulty: quiz.acf?.niveau_difficulte,
-        questionCount: quiz.acf?.nombre_questions,
-        durationMinutes: quiz.acf?.duree_estimee,
-        existingExcerptPlain: stripHtml(description),
-      });
   const faqs = buildQuizFaqs({
     title,
     category: quiz.acf?.categorie,
@@ -206,16 +192,8 @@ export default async function QuizPage({ params }: PageProps) {
               </div>
             )}
 
+            {metadataCount > 0 && (
             <div className="rounded-[10px] border border-[#eae2d2] bg-white p-6 shadow-[0_2px_10px_rgba(44,60,94,0.04)] md:p-8">
-              {(intro || description) && (
-                <div
-                  className="prose prose-lg mb-8 max-w-none text-lg leading-relaxed text-[#6b7180] md:text-xl"
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(intro || description) }}
-                />
-              )}
-
-              {/* Métadonnées */}
-              {metadataCount > 0 && (
               <div className={`grid ${gridColsClass} gap-4`}>
                 {duration && duration > 0 && (
                   <div className="flex items-center gap-3 rounded-[10px] border border-[#eae2d2] bg-[#f8f2e7] p-4">
@@ -273,8 +251,8 @@ export default async function QuizPage({ params }: PageProps) {
                   </div>
                 )}
               </div>
-              )}
             </div>
+            )}
           </div>
 
           <QuizQuestionsSeoContent quiz={quiz} />
