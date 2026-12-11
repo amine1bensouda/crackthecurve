@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import RichTextEditor from './RichTextEditor';
 import HtmlWithMathRenderer from '@/components/Common/HtmlWithMathRenderer';
 import { restoreQuestionMarkup } from '@/lib/utils';
+import { isTypedQuestion } from '@/lib/typed-question';
 
 interface Answer {
   id?: string;
@@ -159,7 +160,7 @@ export default function QuestionEditor({
                 html={previewHtml}
                 className="text-gray-900 text-[15px] leading-relaxed"
               />
-              {localQuestion.type !== 'text_input' && localQuestion.answers.length > 0 ? (
+              {!isTypedQuestion(localQuestion.type) && localQuestion.answers.length > 0 ? (
                 <ul className="mt-3 space-y-2">
                   {localQuestion.answers.map((answer, answerIndex) => (
                     <li

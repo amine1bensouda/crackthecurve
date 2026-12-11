@@ -6,6 +6,7 @@ import HtmlWithMathRenderer from '@/components/Common/HtmlWithMathRenderer';
 import QuizImage from '@/components/Common/QuizImage';
 import { normalizeMediaUrl } from '@/lib/media-url';
 import { questionStemNeedsHtmlRenderer } from '@/lib/utils';
+import { isTypedQuestion } from '@/lib/typed-question';
 
 interface QuestionProps {
   question: QuestionType;
@@ -97,7 +98,7 @@ export default function Question({
   const explication = question.explication || question.acf?.explication;
   const points = question.points || question.acf?.points;
   const questionType = question.type_question || question.acf?.type_question || 'QCM';
-  const isTextInput = questionType === 'TexteLibre' || questionType === 'text_input' || questionType === 'open_ended';
+  const isTextInput = isTypedQuestion(questionType);
 
   // Diagnostic détaillé si pas de réponses (sauf pour texte libre)
   if (answers.length === 0 && !isTextInput) {
@@ -194,7 +195,7 @@ export default function Question({
           <div className="space-y-4">
             <div>
               <label htmlFor="text-answer" className="block text-sm font-medium text-[#6b7180] mb-3">
-                Your Answer:
+                Your Answer
               </label>
               <textarea
                 id="text-answer"

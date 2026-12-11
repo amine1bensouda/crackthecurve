@@ -3,6 +3,7 @@ import type { Quiz, Question, Category } from './types';
 import { normalizeMediaUrl, normalizeUploadUrlsInHtml } from './media-url';
 import { INDEXABLE_QUIZ_WHERE, PUBLISHED_QUIZ_WHERE } from './quiz-filters';
 import { restoreQuestionMarkup } from './utils';
+import { mapStoredQuestionType } from './typed-question';
 
 /**
  * Service pour gérer les quiz avec Prisma
@@ -315,7 +316,7 @@ export async function getIndexableCategorySlugs(): Promise<string[]> {
 export function convertPrismaQuizToQuiz(prismaQuiz: any): Quiz {
   const questions = prismaQuiz.questions.map((q: any) => {
     const answers = Array.isArray(q.answers) ? q.answers : [];
-    const typeQuestion = q.type === 'true_false' ? 'VraiFaux' : (q.type === 'text_input' ? 'TexteLibre' : 'QCM');
+    const typeQuestion = mapStoredQuestionType(q.type);
 
     return {
       id: q.id,

@@ -7,6 +7,7 @@ import MathRenderer from './MathRenderer';
 import HtmlWithMathRenderer from '@/components/Common/HtmlWithMathRenderer';
 import QuizCorrectionSidebar from './QuizCorrectionSidebar';
 import { questionStemNeedsHtmlRenderer } from '@/lib/utils';
+import { isTypedQuestion } from '@/lib/typed-question';
 
 interface QuizCorrectionProps {
   quiz: Quiz;
@@ -44,7 +45,7 @@ export default function QuizCorrection({ quiz }: QuizCorrectionProps) {
   const questionText = currentQuestion.texte_question || currentQuestion.title?.rendered || '';
   const explication = currentQuestion.explication || currentQuestion.acf?.explication || '';
   const questionType = currentQuestion.type_question || currentQuestion.acf?.type_question || 'QCM';
-  const isTextInput = questionType === 'TexteLibre' || questionType === 'text_input' || questionType === 'open_ended';
+  const isTextInput = isTypedQuestion(questionType);
 
   return (
     <div className="flex flex-col lg:flex-row gap-0 items-start">
