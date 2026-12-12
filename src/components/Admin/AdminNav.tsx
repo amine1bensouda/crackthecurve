@@ -35,49 +35,47 @@ export default function AdminNav() {
     { href: '/admin/exams-page', label: 'Exams page', icon: '🎯' },
   ];
 
+  const isActive = (href: string) =>
+    href === '/admin' ? pathname === '/admin' : pathname === href || pathname.startsWith(`${href}/`);
+
   return (
-    <nav className="bg-white shadow-lg border-b border-gray-200">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex items-center space-x-8">
-            <Link
-              href="/admin"
-              className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent"
-            >
-              Admin Panel
-            </Link>
-            <div className="flex space-x-4">
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all ${
-                    pathname === item.href
-                      ? 'bg-indigo-100 text-indigo-700'
-                      : 'text-gray-700 hover:bg-gray-100'
-                  }`}
-                >
-                  <span className="mr-2">{item.icon}</span>
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-          <div className="flex items-center space-x-4">
-            <Link
-              href="/"
-              className="text-gray-600 hover:text-gray-900 font-medium"
-            >
+    <nav className="border-b border-gray-200 bg-white shadow-lg">
+      <div className="px-4 py-3 sm:px-6">
+        <div className="flex items-center justify-between gap-4">
+          <Link
+            href="/admin"
+            className="shrink-0 whitespace-nowrap bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-xl font-bold text-transparent sm:text-2xl"
+          >
+            Admin Panel
+          </Link>
+          <div className="flex shrink-0 items-center gap-3">
+            <Link href="/" className="whitespace-nowrap text-sm font-medium text-gray-600 hover:text-gray-900">
               View Site
             </Link>
             <button
               onClick={handleLogout}
               disabled={loggingOut}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 font-medium"
+              className="whitespace-nowrap rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50"
             >
               {loggingOut ? 'Logging out...' : 'Logout'}
             </button>
           </div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
+                isActive(item.href)
+                  ? 'bg-indigo-100 text-indigo-700'
+                  : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <span aria-hidden="true">{item.icon}</span>
+              {item.label}
+            </Link>
+          ))}
         </div>
       </div>
     </nav>
