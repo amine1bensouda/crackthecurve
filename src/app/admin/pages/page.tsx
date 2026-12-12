@@ -27,7 +27,7 @@ export default async function AdminPagesListPage() {
               Pages
             </h1>
             <p className="text-gray-600">
-              {pages.length} page{pages.length !== 1 ? 's' : ''} — indexable on
+              {pages.length} page{pages.length !== 1 ? 's' : ''}, indexable on
               Google when published
             </p>
           </div>

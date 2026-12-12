@@ -317,7 +317,7 @@ export default function QuizForm({ initialData }: QuizFormProps) {
       } else {
         const data = await response.json().catch(() => ({}));
         if (response.status === 413) {
-          alert('Payload too large (413). Too many embedded images — wait for uploads to finish, then save again.');
+          alert('Payload too large (413). Too many embedded images. Wait for uploads to finish, then save again.');
         } else {
           const message = data.details
             ? `${data.error || 'Error saving'}: ${data.details}`
@@ -328,7 +328,7 @@ export default function QuizForm({ initialData }: QuizFormProps) {
     } catch (error) {
       console.error('Erreur sauvegarde:', error);
       alert(
-        'Error saving: request failed (often because images are embedded as base64 and the payload is too large). Images will now be uploaded as files — try saving again.'
+        'Error saving: request failed (often because images are embedded as base64 and the payload is too large). Images will now be uploaded as files. Try saving again.'
       );
     } finally {
       setLoading(false);

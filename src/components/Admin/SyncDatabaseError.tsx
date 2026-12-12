@@ -14,7 +14,7 @@ export default function SyncDatabaseError({ appLabel, errorInfo }: Props) {
   return (
     <div className="max-w-2xl rounded-2xl border border-red-200 bg-red-50 p-6 space-y-4">
       <h1 className="text-xl font-bold text-red-900">
-        {title} — {appLabel}
+        {title}: {appLabel}
       </h1>
       <p className="text-sm text-red-800 whitespace-pre-wrap">
         {errorInfo.message}

@@ -168,7 +168,7 @@ export function buildStudyTip(percentage: number, category?: string): string {
     return `Strong result. Keep momentum with a related quiz at the same or slightly higher difficulty, and review any single miss carefully.`;
   }
   if (percentage >= 70) {
-    return `You passed. Before the next quiz, spend 15–20 minutes reviewing ${topic}—especially the questions you missed—then retry this set.`;
+    return `You passed. Before the next quiz, spend 15 to 20 minutes reviewing ${topic}, especially the questions you missed, then retry this set.`;
   }
   return `Focus on ${topic} fundamentals before the next quiz. Re-read explanations for incorrect answers, then retake to measure improvement.`;
 }

@@ -57,7 +57,7 @@ export default async function AdminBlogsPage() {
                           {blog.category}
                         </span>
                       ) : (
-                        <span className="text-gray-400 text-sm">—</span>
+                        <span className="text-gray-400 text-sm">None</span>
                       )}
                     </td>
                     <td className="px-6 py-4">

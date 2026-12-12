@@ -99,7 +99,7 @@ export default function QuizSyncSettings({
           className="mt-0.5"
         />
         <span>
-          Verrouiller les éditions locales — les republications depuis le site
+          Verrouiller les éditions locales. Les republications depuis le site
           payant ne pourront plus écraser ce quiz.
         </span>
       </label>

@@ -53,7 +53,7 @@ export function formatPrismaDbError(error: unknown): DbErrorInfo {
       hints: [
         'Sur le VPS : cd /var/www/school && git pull',
         'chmod +x scripts/vps-migrate-sync.sh && ./scripts/vps-migrate-sync.sh',
-        '(Ne pas utiliser migrate deploy seul si erreur P3005 — le script fait le baseline)',
+        '(Ne pas utiliser migrate deploy seul si erreur P3005. Le script fait le baseline)',
         'npm run build && pm2 restart school',
         'npm run health:db',
       ],
@@ -80,7 +80,7 @@ export function formatPrismaDbError(error: unknown): DbErrorInfo {
       'npm run health:db',
     ];
     if (isSupabaseHost()) {
-      hints.unshift('Projet Supabase actif — URL Settings → Database');
+      hints.unshift('Projet Supabase actif. URL Settings, Database');
     }
     return {
       kind,

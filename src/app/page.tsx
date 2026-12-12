@@ -8,11 +8,11 @@ import { formatDuration, formatNumber, stripHtml } from '@/lib/utils';
 
 export const metadata: Metadata = {
   title: {
-    absolute: 'SonaPrep — Professional License & Certification Exam Prep',
+    absolute: 'SonaPrep: Professional License & Certification Exam Prep',
   },
   description: SITE_DESCRIPTION,
   openGraph: {
-    title: 'SonaPrep — Professional License & Certification Exam Prep',
+    title: 'SonaPrep: Professional License & Certification Exam Prep',
     description: SITE_DESCRIPTION,
   },
 };
@@ -79,7 +79,7 @@ export default async function HomePage() {
           </h1>
           <p className="mx-auto mt-[22px] max-w-[680px] text-[1.15rem] text-[#6b7180]">
             Practice for licenses and certifications across engineering, nursing, accounting,
-            construction, and more — one platform, every industry.
+            construction, and more: one platform, every industry.
           </p>
           <p className="mx-auto mt-3.5 max-w-[700px] text-base text-[#6b7180]">
             SonaPrep is a comprehensive online platform offering high-quality practice questions for

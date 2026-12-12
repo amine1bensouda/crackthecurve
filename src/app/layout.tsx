@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
   title: {
-    default: `${SITE_NAME} — Professional License & Certification Exam Prep`,
+    default: `${SITE_NAME}: Professional License & Certification Exam Prep`,
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
@@ -38,12 +38,12 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: SITE_URL,
     siteName: SITE_NAME,
-    title: `${SITE_NAME} — Professional License & Certification Exam Prep`,
+    title: `${SITE_NAME}: Professional License & Certification Exam Prep`,
     description: SITE_DESCRIPTION,
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${SITE_NAME} — Professional License & Certification Exam Prep`,
+    title: `${SITE_NAME}: Professional License & Certification Exam Prep`,
     description: SITE_DESCRIPTION,
   },
   robots: {

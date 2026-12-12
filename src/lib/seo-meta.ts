@@ -27,8 +27,15 @@ export function buildQuizPublicTitle(params: {
   category?: string | null;
   slug?: string | null;
 }): string {
-  const raw = stripHtml(params.title || '').replace(/\s+/g, ' ').trim();
-  const category = (params.category || '').replace(/\s+/g, ' ').trim();
+  const raw = stripHtml(params.title || '')
+    .replace(/\s*[—–]\s*/g, ': ')
+    .replace(/\s+/g, ' ')
+    .replace(/:\s*:/g, ':')
+    .trim();
+  const category = (params.category || '')
+    .replace(/\s*[—–]\s*/g, ': ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const isGeneric = /^(quiz|module|exam|test)\s*#?\s*\d+$/i.test(raw);
 
   if (raw && !isGeneric) {
@@ -36,13 +43,13 @@ export function buildQuizPublicTitle(params: {
       category &&
       !raw.toLowerCase().includes(category.toLowerCase().slice(0, 24))
     ) {
-      return `${raw} — ${category}`;
+      return `${raw}: ${category}`;
     }
     return raw;
   }
 
   if (category && raw) {
-    return `${category} — ${raw}`;
+    return `${category}: ${raw}`;
   }
 
   const fromSlug = humanizeQuizSlug(params.slug || '');

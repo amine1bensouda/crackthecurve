@@ -2,7 +2,7 @@
 
 export const SITE_NAME = 'SonaPrep';
 export const SITE_DESCRIPTION =
-  'Practice for professional licenses and certifications across engineering, nursing, accounting, construction, and more — one platform, every industry.';
+  'Practice for professional licenses and certifications across engineering, nursing, accounting, construction, and more: one platform, every industry.';
 
 /** Canonical toujours en non-www (évite le split d’autorité www / non-www). */
 function normalizeSiteUrl(url: string): string {

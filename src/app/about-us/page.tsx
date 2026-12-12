@@ -21,7 +21,7 @@ export default function AboutUsPage() {
               licensing and certification exams across engineering, nursing, accounting, construction, and more.
             </p>
             <p>
-              Our goal is to make effective exam practice accessible — whether you are studying for your
+              Our goal is to make effective exam practice accessible, whether you are studying for your
               first professional license or advancing into a specialized certification.
             </p>
           </div>
@@ -49,8 +49,8 @@ export default function AboutUsPage() {
             Who This Platform Is For
           </h2>
           <p className="leading-relaxed text-[#6b7180]">
-            {SITE_NAME} is designed for aspiring and practicing professionals — engineers, nurses,
-            accountants, contractors, and independent learners — who want structured practice for
+            {SITE_NAME} is designed for aspiring and practicing professionals: engineers, nurses,
+            accountants, contractors, and independent learners, who want structured practice for
             professional licensing and certification exams.
           </p>
         </section>

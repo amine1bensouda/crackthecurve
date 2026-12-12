@@ -74,7 +74,7 @@ export default function SeoFields({
             placeholder={
               defaultDescription
                 ? `Current default: ${defaultDescription.slice(0, 100)}${defaultDescription.length > 100 ? '…' : ''}`
-                : 'Short summary for Google (~155–160 chars)'
+                : 'Short summary for Google (about 155 to 160 chars)'
             }
             maxLength={320}
           />
