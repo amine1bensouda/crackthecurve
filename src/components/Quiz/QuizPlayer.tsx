@@ -73,19 +73,28 @@ export default function QuizPlayer({ quiz, onSkipQuestion }: QuizPlayerProps) {
       }
     });
     
-    // Mélanger les questions si l'ordre est aléatoire
-    if (quiz.acf?.ordre_questions === 'Aleatoire') {
+    let shouldReset = false;
+    let focusIndex: number | null = null;
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      shouldReset = urlParams.get('reset') === 'true';
+      const requestedQuestion = urlParams.get('q');
+      if (requestedQuestion && /^\d+$/.test(requestedQuestion)) {
+        const questionNumber = parseInt(requestedQuestion, 10);
+        if (questionNumber > 0 && quizQuestions.length > 0) {
+          focusIndex = Math.min(questionNumber - 1, quizQuestions.length - 1);
+        }
+      }
+    }
+
+    // Garder l'ordre enregistré quand un numéro de question est demandé.
+    if (quiz.acf?.ordre_questions === 'Aleatoire' && focusIndex === null) {
       setQuestions(shuffleArray(quizQuestions));
     } else {
       setQuestions(quizQuestions);
     }
 
-    // Vérifier si on doit réinitialiser (paramètre URL ?reset=true)
-    // Vérifier que window existe (côté client uniquement)
-    let shouldReset = false;
     if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      shouldReset = urlParams.get('reset') === 'true';
       
       if (shouldReset) {
         // Nettoyer la progression sauvegardée
@@ -125,6 +134,9 @@ export default function QuizPlayer({ quiz, onSkipQuestion }: QuizPlayerProps) {
             console.error('Error loading flags:', error);
           }
         }
+      }
+      if (focusIndex !== null) {
+        setCurrentQuestionIndex(focusIndex);
       }
     }
 
