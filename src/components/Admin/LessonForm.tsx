@@ -63,10 +63,10 @@ export default function LessonForm({ initialData, defaultModuleId }: LessonFormP
 
   const fetchCourses = async () => {
     try {
-      const response = await fetch('/api/admin/courses');
+      const response = await fetch('/api/admin/courses?full=1');
       if (response.ok) {
         const data = await response.json();
-        setCourses(data);
+        setCourses(Array.isArray(data) ? data : []);
       }
     } catch (error) {
       console.error('Error fetching courses:', error);
@@ -105,10 +105,13 @@ export default function LessonForm({ initialData, defaultModuleId }: LessonFormP
     }
   };
 
-  const modules = formData.moduleId
-    ? courses.flatMap((c) => c.modules).filter((m) => m.id === formData.moduleId)
-    : courses.flatMap((c) => c.modules);
-  const selectedCourse = courses.find((c) => c.modules.some((m) => m.id === formData.moduleId));
+  const courseList = courses.map((course) => ({
+    ...course,
+    modules: Array.isArray(course.modules) ? course.modules : [],
+  }));
+  const selectedCourse = courseList.find((course) =>
+    course.modules.some((moduleItem) => moduleItem.id === formData.moduleId)
+  );
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -121,7 +124,7 @@ export default function LessonForm({ initialData, defaultModuleId }: LessonFormP
               required
               value={selectedCourse?.id ?? ''}
               onChange={(e) => {
-                const course = courses.find((c) => c.id === e.target.value);
+                const course = courseList.find((c) => c.id === e.target.value);
                 setFormData((prev) => ({
                   ...prev,
                   moduleId: course?.modules?.[0]?.id ?? '',
@@ -130,7 +133,7 @@ export default function LessonForm({ initialData, defaultModuleId }: LessonFormP
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
             >
               <option value="">Select a course</option>
-              {courses.map((course) => (
+              {courseList.map((course) => (
                 <option key={course.id} value={course.id}>
                   {course.title}
                 </option>
@@ -146,7 +149,7 @@ export default function LessonForm({ initialData, defaultModuleId }: LessonFormP
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
             >
               <option value="">Select a module</option>
-              {courses.map((course) => (
+              {courseList.map((course) => (
                 <optgroup key={course.id} label={course.title}>
                   {course.modules.map((mod) => (
                     <option key={mod.id} value={mod.id}>
