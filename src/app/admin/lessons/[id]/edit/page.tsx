@@ -27,6 +27,8 @@ export default async function EditLessonPage({
     videoUrl: lesson.videoUrl ?? '',
     videoPlaybackSeconds: (lesson.videoPlaybackSeconds ?? '') as number | '',
     pdfUrl: lesson.pdfUrl ?? '',
+    metaTitle: lesson.metaTitle ?? '',
+    metaDescription: lesson.metaDescription ?? '',
     allowPreview: lesson.allowPreview,
     order: lesson.order,
   };

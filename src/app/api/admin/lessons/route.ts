@@ -50,6 +50,8 @@ export async function POST(request: NextRequest) {
       videoUrl,
       videoPlaybackSeconds,
       pdfUrl,
+      metaTitle,
+      metaDescription,
       allowPreview,
       order,
     } = body;
@@ -94,6 +96,8 @@ export async function POST(request: NextRequest) {
         videoUrl: (videoUrl != null && String(videoUrl).trim()) ? String(videoUrl).trim() : null,
         videoPlaybackSeconds: (videoPlaybackSeconds != null && videoPlaybackSeconds !== '') ? Math.max(0, Math.floor(Number(videoPlaybackSeconds))) : null,
         pdfUrl: (pdfUrl != null && String(pdfUrl).trim()) ? String(pdfUrl).trim() : null,
+        metaTitle: (metaTitle != null && String(metaTitle).trim()) ? String(metaTitle).trim() : null,
+        metaDescription: (metaDescription != null && String(metaDescription).trim()) ? String(metaDescription).trim() : null,
         allowPreview: allowPreview === true || allowPreview === 'true',
         order: (order != null && order !== '') ? Math.max(0, Math.floor(Number(order))) : 0,
       },

@@ -6,6 +6,9 @@ import RichTextEditor from './RichTextEditor';
 import ImageUploadField from './ImageUploadField';
 import VideoUploadField from './VideoUploadField';
 import PdfUploadField from './PdfUploadField';
+import SeoFields from './SeoFields';
+import { stripHtml } from '@/lib/utils';
+import { extractLessonSeoDefaults } from '@/lib/lesson-document';
 
 interface Module {
   id: string;
@@ -30,6 +33,8 @@ interface LessonFormData {
   videoUrl: string;
   videoPlaybackSeconds: number | '';
   pdfUrl: string;
+  metaTitle: string;
+  metaDescription: string;
   allowPreview: boolean;
   order: number;
 }
@@ -52,6 +57,8 @@ export default function LessonForm({ initialData, defaultModuleId }: LessonFormP
     videoUrl: '',
     videoPlaybackSeconds: '',
     pdfUrl: '',
+    metaTitle: '',
+    metaDescription: '',
     allowPreview: false,
     order: 0,
     ...initialData,
@@ -112,6 +119,10 @@ export default function LessonForm({ initialData, defaultModuleId }: LessonFormP
   const selectedCourse = courseList.find((course) =>
     course.modules.some((moduleItem) => moduleItem.id === formData.moduleId)
   );
+  const documentSeo = extractLessonSeoDefaults(formData.content);
+  const defaultTitle = documentSeo.title || formData.title;
+  const defaultDescription =
+    documentSeo.description || (documentSeo.title ? '' : stripHtml(formData.content));
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -246,6 +257,20 @@ export default function LessonForm({ initialData, defaultModuleId }: LessonFormP
           </div>
         </div>
       </div>
+
+      <SeoFields
+        metaTitle={formData.metaTitle}
+        metaDescription={formData.metaDescription}
+        defaultTitle={defaultTitle}
+        defaultDescription={defaultDescription}
+        onMetaTitleChange={(value) =>
+          setFormData((prev) => ({ ...prev, metaTitle: value }))
+        }
+        onMetaDescriptionChange={(value) =>
+          setFormData((prev) => ({ ...prev, metaDescription: value }))
+        }
+      />
+
       <div className="flex items-center justify-end gap-4">
         <button
           type="button"

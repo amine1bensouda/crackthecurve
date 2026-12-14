@@ -98,6 +98,33 @@ function cleanLessonHtml(html: string): string {
     .replace(/\s+(href|src)\s*=\s*(["'])\s*(?:javascript:|vbscript:|data:text\/html)[\s\S]*?\2/gi, '');
 }
 
+function readMetaContent(tag: string): string {
+  const contentAttr = tag.match(/\bcontent\s*=\s*("([^"]*)"|'([^']*)')/i);
+  return decodeEntities(contentAttr?.[2] ?? contentAttr?.[3] ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Titre et description déjà présents dans une page HTML collée dans l'éditeur. */
+export function extractLessonSeoDefaults(content: string): { title: string; description: string } {
+  const source = unwrapEditorDocument(content || '').trim();
+  if (!source) return { title: '', description: '' };
+
+  const titleMatch = source.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  const title = decodeEntities((titleMatch?.[1] || '').replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const descriptionTag =
+    source.match(/<meta\b[^>]*name\s*=\s*["']description["'][^>]*>/i) ||
+    source.match(/<meta\b[^>]*property\s*=\s*["']og:description["'][^>]*>/i);
+
+  return {
+    title,
+    description: descriptionTag ? readMetaContent(descriptionTag[0]) : '',
+  };
+}
+
 export function prepareLessonDocument(content: string): LessonDocument | null {
   if (!content) return null;
   let source = unwrapEditorDocument(content).trim();

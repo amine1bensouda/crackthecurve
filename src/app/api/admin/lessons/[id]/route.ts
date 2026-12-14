@@ -50,6 +50,8 @@ export async function PUT(request: NextRequest, { params }: { params: Params }) 
       videoUrl,
       videoPlaybackSeconds,
       pdfUrl,
+      metaTitle,
+      metaDescription,
       allowPreview,
       order,
     } = body;
@@ -71,6 +73,8 @@ export async function PUT(request: NextRequest, { params }: { params: Params }) 
       videoUrl?: string | null;
       videoPlaybackSeconds?: number | null;
       pdfUrl?: string | null;
+      metaTitle?: string | null;
+      metaDescription?: string | null;
       allowPreview?: boolean;
       order?: number;
     } = {};
@@ -95,6 +99,8 @@ export async function PUT(request: NextRequest, { params }: { params: Params }) 
       updateData.videoPlaybackSeconds = sec != null && !Number.isNaN(sec) ? Math.max(0, Math.floor(sec)) : null;
     }
     if (pdfUrl !== undefined) updateData.pdfUrl = (pdfUrl != null && String(pdfUrl).trim()) ? String(pdfUrl).trim() : null;
+    if (metaTitle !== undefined) updateData.metaTitle = (metaTitle != null && String(metaTitle).trim()) ? String(metaTitle).trim() : null;
+    if (metaDescription !== undefined) updateData.metaDescription = (metaDescription != null && String(metaDescription).trim()) ? String(metaDescription).trim() : null;
     if (allowPreview !== undefined) updateData.allowPreview = allowPreview === true || allowPreview === 'true';
     if (order !== undefined) {
       const num = Number(order);

@@ -58,6 +58,8 @@ model Lesson {
   videoUrl             String?
   videoPlaybackSeconds Int?
   pdfUrl               String?
+  metaTitle            String?
+  metaDescription      String?
   allowPreview         Boolean  @default(false)
   order                Int      @default(0)
   createdAt            DateTime @default(now())
