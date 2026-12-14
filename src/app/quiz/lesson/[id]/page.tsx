@@ -5,7 +5,9 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Navigation from '@/components/Layout/Navigation';
 import SafeHtmlRenderer from '@/components/Common/SafeHtmlRenderer';
+import LessonDocumentView from '@/components/Lesson/LessonDocument';
 import LoadingSpinner from '@/components/Layout/LoadingSpinner';
+import { prepareLessonDocument } from '@/lib/lesson-document';
 
 interface Lesson {
   id: string;
@@ -79,6 +81,7 @@ export default function LessonPage() {
   }
 
   const courseSlug = lesson.module.course.slug;
+  const lessonDocument = lesson.content ? prepareLessonDocument(lesson.content) : null;
 
   return (
     <div className="relative min-h-screen bg-[#fdfbf7]">
@@ -147,11 +150,13 @@ export default function LessonPage() {
               </div>
             )}
 
-            {lesson.content && (
+            {lessonDocument ? (
+              <LessonDocumentView html={lessonDocument.html} css={lessonDocument.css} />
+            ) : lesson.content ? (
               <div className="prose max-w-none text-[#6b7180]">
                 <SafeHtmlRenderer html={lesson.content} renderMath />
               </div>
-            )}
+            ) : null}
           </div>
         </article>
 

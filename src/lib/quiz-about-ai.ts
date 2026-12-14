@@ -1,10 +1,10 @@
 import { unstable_cache } from 'next/cache';
 import { completeQuizAiChat } from './grade-typed-answers';
-import { buildQuizAbout } from './seo-content';
-import { categoryToEnglish, difficultyToEnglish, stripHtml } from './utils';
+import { buildQuizAbout, plainMathText } from './seo-content';
+import { categoryToEnglish, difficultyToEnglish } from './utils';
 
 const ABOUT_SYSTEM_PROMPT =
-  'You write the About this quiz section. Explain what the questions ask the student to practice. Write 2 short paragraphs in plain English. Do not reveal answers, solutions, or which choice is correct. Do not use the em dash character. Use commas and periods. Do not use markdown. Separate the paragraphs with one blank line.';
+  'You write the About this quiz section. Explain what the questions ask the student to practice. Write 2 short paragraphs in plain English. Write formulas as ordinary words and numbers, for example 24 days, 105 lb/ft^3, or 1/2. Do not use LaTeX, backslashes, or dollar signs. Do not reveal answers, solutions, or which choice is correct. Do not use the em dash character. Use commas and periods. Do not use markdown. Separate the paragraphs with one blank line.';
 
 export type QuizAboutInput = {
   slug: string;
@@ -17,10 +17,7 @@ export type QuizAboutInput = {
 };
 
 function plainQuestion(text: string): string {
-  return stripHtml(text)
-    .replace(/\$+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return plainMathText(text);
 }
 
 function withoutDashPunctuation(value: string): string {
@@ -41,7 +38,7 @@ function toParagraphs(text: string): string[] {
   return text
     .replace(/\r/g, '')
     .split(/\n\s*\n/)
-    .map((paragraph) => withoutDashPunctuation(paragraph.replace(/\n/g, ' ')))
+    .map((paragraph) => plainMathText(withoutDashPunctuation(paragraph.replace(/\n/g, ' '))))
     .map((paragraph) => paragraph.replace(/^about this quiz[:,]?\s*/i, '').trim())
     .filter((paragraph) => paragraph.length > 40 && !paragraph.includes('—'))
     .slice(0, 3);
@@ -82,7 +79,7 @@ async function writeQuizAbout(payload: string): Promise<string[]> {
   return paragraphs;
 }
 
-const cachedQuizAbout = unstable_cache(writeQuizAbout, ['quiz-about'], {
+const cachedQuizAbout = unstable_cache(writeQuizAbout, ['quiz-about-plain-math'], {
   revalidate: 60 * 60 * 24,
 });
 

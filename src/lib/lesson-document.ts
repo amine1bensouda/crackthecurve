@@ -8,13 +8,19 @@ export type LessonDocument = {
 const SCOPE = '.lesson-document';
 
 function decodeEntities(value: string): string {
-  return value
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&');
+  let current = value;
+  for (let pass = 0; pass < 3; pass += 1) {
+    const next = current
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#0*39;|&apos;/gi, "'")
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&amp;/gi, '&');
+    if (next === current) break;
+    current = next;
+  }
+  return current;
 }
 
 function hasEscapedHtmlTags(content: string): boolean {
@@ -72,6 +78,19 @@ function scopeCss(css: string): string {
   });
 }
 
+function extractStylesheetLinks(source: string): string {
+  const links: string[] = [];
+  const pattern = /<link\b[^>]*>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(source)) !== null) {
+    const tag = match[0];
+    if (!/rel\s*=\s*["']stylesheet["']/i.test(tag)) continue;
+    if (!/href\s*=\s*["']https:\/\//i.test(tag)) continue;
+    links.push(tag.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ''));
+  }
+  return links.join('');
+}
+
 function cleanLessonHtml(html: string): string {
   return html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
@@ -98,7 +117,7 @@ export function prepareLessonDocument(content: string): LessonDocument | null {
   const css = scopeCss(sanitizeCss(extractEmbeddedCss(source)));
   const bodyMatch = source.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
   const rawBody = bodyMatch?.[1] ?? source.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '');
-  const body = cleanLessonHtml(rawBody).trim();
+  const body = `${extractStylesheetLinks(source)}${cleanLessonHtml(rawBody)}`.trim();
   if (!body && !css) return null;
 
   return { html: body, css };

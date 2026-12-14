@@ -173,6 +173,73 @@ export function buildStudyTip(percentage: number, category?: string): string {
   return `Focus on ${topic} fundamentals before the next quiz. Re-read explanations for incorrect answers, then retake to measure improvement.`;
 }
 
+const SUPER_DIGITS: Record<string, string> = {
+  '0': '⁰',
+  '1': '¹',
+  '2': '²',
+  '3': '³',
+  '4': '⁴',
+  '5': '⁵',
+  '6': '⁶',
+  '7': '⁷',
+  '8': '⁸',
+  '9': '⁹',
+};
+
+function unwrapLatexCommand(source: string, command: string): string {
+  const needle = `\\${command}{`;
+  let out = '';
+  let index = 0;
+  while (index < source.length) {
+    const at = source.indexOf(needle, index);
+    if (at === -1) {
+      out += source.slice(index);
+      break;
+    }
+    out += source.slice(index, at);
+    let depth = 1;
+    let cursor = at + needle.length;
+    while (cursor < source.length && depth > 0) {
+      if (source[cursor] === '{') depth += 1;
+      else if (source[cursor] === '}') depth -= 1;
+      cursor += 1;
+    }
+    out += source.slice(at + needle.length, Math.max(at + needle.length, cursor - 1));
+    index = cursor;
+  }
+  return out;
+}
+
+/** Transforme le LaTeX d'un énoncé en texte lisible, sans commandes brutes. */
+export function plainMathText(value: string): string {
+  let text = stripHtml(value || '');
+  text = text.replace(/\$\$([\s\S]*?)\$\$/g, ' $1 ');
+  text = text.replace(/(?<!\$)\$([^$]+)\$(?!\$)/g, ' $1 ');
+  text = text.replace(/\\\[([\s\S]*?)\\\]/g, ' $1 ');
+  text = text.replace(/\\\(([\s\S]*?)\\\)/g, ' $1 ');
+
+  for (const command of ['text', 'mathrm', 'operatorname', 'mathbf', 'textit', 'textrm', 'mbox']) {
+    text = unwrapLatexCommand(text, command);
+  }
+
+  text = text.replace(/\\(?:d|t|c)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, '$1/$2');
+  text = text.replace(/\^\{([^{}]+)\}/g, '^$1');
+  text = text.replace(/_\{([^{}]+)\}/g, '_$1');
+  text = text.replace(/\{,\}/g, ',');
+  text = text.replace(/\\,/g, ' ');
+  text = text.replace(/\\%/g, '%');
+  text = text.replace(/[{}]/g, '');
+  text = text.replace(/\^([0-9]+)/g, (_, digits: string) =>
+    [...digits].map((digit) => SUPER_DIGITS[digit] || digit).join('')
+  );
+  text = text.replace(/\\[a-zA-Z]+/g, ' ');
+  text = text
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .trim();
+  return text;
+}
+
 function withoutDashPunctuation(value: string): string {
   return value
     .replace(/\s*[—–]\s*/g, ', ')
@@ -214,13 +281,7 @@ export function buildQuizAbout(params: {
       : null;
 
   const snippets = (params.questionTexts || [])
-    .map((text) =>
-      withoutDashPunctuation(
-        stripHtml(text)
-          .replace(/\$+/g, ' ')
-          .replace(/\s+/g, ' ')
-      )
-    )
+    .map((text) => withoutDashPunctuation(plainMathText(text)))
     .filter((text) => text.length > 24 && !/^Question\s+\d+$/i.test(text))
     .slice(0, 3)
     .map((text) => {
