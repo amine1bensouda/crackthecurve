@@ -45,13 +45,13 @@ export default function HtmlWithMathRenderer({ html, className = '' }: HtmlWithM
     // Déséchapper les backslashes échappés
     remainingHtml = remainingHtml.replace(/\\\\/g, '\\');
 
-    // Quill met chaque paragraphe dans <p>. Le découpage LaTeX produit alors des
-    // morceaux qui se terminent par un <p> implicite/refermé par le navigateur →
-    // saut de ligne avant/après la formule alors que l'éditeur est une seule ligne.
+    // Quill met chaque ligne dans <p>, et une ligne vide dans <p><br></p>.
+    // On garde un seul saut entre les étapes, pas une ligne vide à chaque paragraphe.
     remainingHtml = remainingHtml
-      .replace(/<\/p>\s*<p[^>]*>/gi, '<br class="quiz-para-gap" />')
-      .replace(/<p[^>]*>/gi, '')
-      .replace(/<\/p>/gi, '');
+      .replace(/<(p|div)[^>]*>(?:\s|&nbsp;|&#160;|<br\s*\/?>)*<\/\1>/gi, '')
+      .replace(/<\/p>\s*<p[^>]*>/gi, '<br />')
+      .replace(/<\/?p[^>]*>/gi, '')
+      .replace(/(?:<br\s*\/?>\s*){2,}/gi, '<br />');
 
     const blockMathRegex = /\$\$([\s\S]*?)\$\$/g;
     const inlineMathRegex = /(?<!\$)\$(?!\$)([^$]+?)\$(?!\$)/g;

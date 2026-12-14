@@ -43,13 +43,12 @@ function stripHtml(html: string): string {
   
   // Maintenant nettoyer le HTML
   let cleaned = protectedHtml
-    // Remplacer les balises de paragraphe par des sauts de ligne
-    .replace(/<p[^>]*>/gi, ' ')
-    .replace(/<\/p>/gi, '\n\n')
-    // Remplacer les balises de saut de ligne
+    // Lignes vides de l'éditeur (paragraphe qui ne contient qu'un saut)
+    .replace(/<(p|div)[^>]*>(?:\s|&nbsp;|&#160;|<br\s*\/?>)*<\/\1>/gi, '')
+    .replace(/<p[^>]*>/gi, '')
+    .replace(/<\/p>/gi, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
-    // Remplacer les divs
-    .replace(/<div[^>]*>/gi, ' ')
+    .replace(/<div[^>]*>/gi, '')
     .replace(/<\/div>/gi, '\n')
     // Supprimer toutes les autres balises HTML
     .replace(/<[^>]*>/g, ' ')
@@ -65,8 +64,8 @@ function stripHtml(html: string): string {
     .replace(/&dollar;/g, '$')
     // Normaliser les espaces multiples (mais pas les supprimer complètement)
     .replace(/[ \t]+/g, ' ')
-    // Nettoyer les sauts de ligne multiples
-    .replace(/\n{3,}/g, '\n\n')
+    // Une seule ligne entre les étapes, pas une ligne vide à chaque paragraphe
+    .replace(/\n{2,}/g, '\n')
     .trim();
   
   // RESTAURER les formules mathématiques
