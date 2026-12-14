@@ -31,53 +31,17 @@ export default function QuizPlayer({ quiz, onSkipQuestion }: QuizPlayerProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [flaggedQuestions, setFlaggedQuestions] = useState<Set<number>>(new Set());
 
-    // Initialiser les questions et charger la progression sauvegardée
+    // Chaque entrée ou rafraîchissement repart de zéro (temps, réponses, drapeaux).
   useEffect(() => {
     const quizQuestions = quiz.acf?.questions || [];
-    
-    console.log('🎮 QuizPlayer - Initialisation:', {
-      quizId: quiz.id,
-      quizTitle: quiz.title.rendered,
-      questionsCount: quizQuestions.length,
-      hasAcf: !!quiz.acf,
-      hasQuestions: !!quiz.acf?.questions,
-      questionsType: Array.isArray(quizQuestions) ? 'array' : typeof quizQuestions,
-      firstQuestion: quizQuestions[0] ? {
-        id: quizQuestions[0].id,
-        texte_question: quizQuestions[0].texte_question?.substring(0, 50),
-        reponsesCount: quizQuestions[0].reponses?.length || 0,
-      } : null,
-      allQuestions: quizQuestions.map((q: any, i: number) => ({
-        index: i,
-        id: q.id,
-        texte_question: q.texte_question?.substring(0, 50),
-        reponsesCount: q.reponses?.length || 0,
-        hasReponses: !!q.reponses,
-      })),
-    });
-    
+
     if (quizQuestions.length === 0) {
       console.warn('⚠️ No questions available in quiz.acf.questions');
     }
-    
-    // Vérifier que chaque question a des réponses
-    quizQuestions.forEach((q: any, index: number) => {
-      const answers = q.reponses || q.acf?.reponses || [];
-      if (answers.length === 0) {
-        console.error(`❌ Question ${index + 1} (ID: ${q.id}) n'a pas de réponses:`, {
-          question: q.texte_question?.substring(0, 50),
-          hasReponses: !!q.reponses,
-          hasAcfReponses: !!q.acf?.reponses,
-          questionKeys: Object.keys(q),
-        });
-      }
-    });
-    
-    let shouldReset = false;
+
     let focusIndex: number | null = null;
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
-      shouldReset = urlParams.get('reset') === 'true';
       const requestedQuestion = urlParams.get('q');
       if (requestedQuestion && /^\d+$/.test(requestedQuestion)) {
         const questionNumber = parseInt(requestedQuestion, 10);
@@ -85,120 +49,38 @@ export default function QuizPlayer({ quiz, onSkipQuestion }: QuizPlayerProps) {
           focusIndex = Math.min(questionNumber - 1, quizQuestions.length - 1);
         }
       }
+
+      // Effacer d'anciennes sauvegardes éventuelles
+      localStorage.removeItem(`quiz-progress-${quiz.id}`);
+      localStorage.removeItem(`quiz-timer-${quiz.id}`);
+      localStorage.removeItem(`quiz-start-time-${quiz.id}`);
+      localStorage.removeItem(`quiz-flags-${quiz.id}`);
+
+      if (urlParams.get('reset') === 'true') {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
     }
 
-    // Garder l'ordre enregistré quand un numéro de question est demandé.
     if (quiz.acf?.ordre_questions === 'Aleatoire' && focusIndex === null) {
       setQuestions(shuffleArray(quizQuestions));
     } else {
       setQuestions(quizQuestions);
     }
 
-    if (typeof window !== 'undefined') {
-      
-      if (shouldReset) {
-        // Nettoyer la progression sauvegardée
-        localStorage.removeItem(`quiz-progress-${quiz.id}`);
-        localStorage.removeItem(`quiz-timer-${quiz.id}`);
-        localStorage.removeItem(`quiz-start-time-${quiz.id}`);
-        localStorage.removeItem(`quiz-flags-${quiz.id}`);
-        // Réinitialiser l'état
-        setCurrentQuestionIndex(0);
-        setSelectedAnswers({});
-        setQuizCompleted(false);
-        setResults(null);
-        setShowResults(false);
-        setFlaggedQuestions(new Set());
-        // Nettoyer l'URL
-        window.history.replaceState({}, '', window.location.pathname);
-      } else {
-        // Charger la progression sauvegardée seulement si on ne reset pas
-        const savedProgress = localStorage.getItem(`quiz-progress-${quiz.id}`);
-        if (savedProgress) {
-          try {
-            const progress = JSON.parse(savedProgress);
-            setCurrentQuestionIndex(progress.currentQuestionIndex || 0);
-            setSelectedAnswers(progress.selectedAnswers || {});
-          } catch (error) {
-            console.error('Error loading progress:', error);
-          }
-        }
-        
-        // Charger les questions marquées
-        const savedFlags = localStorage.getItem(`quiz-flags-${quiz.id}`);
-        if (savedFlags) {
-          try {
-            const flags = JSON.parse(savedFlags);
-            setFlaggedQuestions(new Set(flags));
-          } catch (error) {
-            console.error('Error loading flags:', error);
-          }
-        }
-      }
-      if (focusIndex !== null) {
-        setCurrentQuestionIndex(focusIndex);
-      }
-    }
+    setCurrentQuestionIndex(focusIndex ?? 0);
+    setSelectedAnswers({});
+    setQuizCompleted(false);
+    setResults(null);
+    setShowResults(false);
+    setFlaggedQuestions(new Set());
 
-    // Initialiser le timer global du quiz (en secondes)
-    // Si duree_estimee est vide, null, 0 ou non défini, le quiz fonctionne sans limite de temps
     const dureeEstimee = quiz.acf?.duree_estimee;
     if (dureeEstimee && dureeEstimee > 0) {
-      // Convertir les minutes en secondes
-      const quizDurationSeconds = dureeEstimee * 60;
-      
-      // Vérifier si on a un timer sauvegardé
-      if (typeof window !== 'undefined' && !shouldReset) {
-        const savedStartTime = localStorage.getItem(`quiz-start-time-${quiz.id}`);
-        const savedTimeRemaining = localStorage.getItem(`quiz-timer-${quiz.id}`);
-        
-        if (savedStartTime && savedTimeRemaining) {
-          try {
-            const startTimeSaved = parseInt(savedStartTime);
-            const timeRemainingSaved = parseInt(savedTimeRemaining);
-            const now = Date.now();
-            const elapsedSeconds = Math.floor((now - startTimeSaved) / 1000);
-            const remainingSeconds = timeRemainingSaved - elapsedSeconds;
-            
-            if (remainingSeconds > 0) {
-              // Continuer le timer depuis où il s'était arrêté
-              setQuizTimeRemaining(remainingSeconds);
-              console.log(`⏱️ Timer restauré: ${remainingSeconds} secondes restantes (${Math.floor(remainingSeconds / 60)}:${(remainingSeconds % 60).toString().padStart(2, '0')})`);
-            } else {
-              // Le temps est écoulé, initialiser à 0
-              setQuizTimeRemaining(0);
-              console.log('⏱️ Temps écoulé lors du rafraîchissement');
-            }
-          } catch (error) {
-            console.error('Error loading timer:', error);
-            setQuizTimeRemaining(quizDurationSeconds);
-            if (typeof window !== 'undefined') {
-              localStorage.setItem(`quiz-start-time-${quiz.id}`, Date.now().toString());
-            }
-          }
-        } else {
-          // Pas de timer sauvegardé, initialiser normalement
-          setQuizTimeRemaining(quizDurationSeconds);
-          // Sauvegarder l'heure de début
-          if (typeof window !== 'undefined') {
-            localStorage.setItem(`quiz-start-time-${quiz.id}`, Date.now().toString());
-          }
-          console.log(`⏱️ Timer du quiz initialisé: ${dureeEstimee} minutes (${quizDurationSeconds} secondes)`);
-        }
-      } else {
-        // Reset ou première fois, initialiser normalement
-        setQuizTimeRemaining(quizDurationSeconds);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(`quiz-start-time-${quiz.id}`, Date.now().toString());
-        }
-        console.log(`⏱️ Timer du quiz initialisé: ${dureeEstimee} minutes (${quizDurationSeconds} secondes)`);
-      }
+      setQuizTimeRemaining(dureeEstimee * 60);
     } else {
       setQuizTimeRemaining(null);
-      console.log('⏱️ Quiz sans limite de temps (duree_estimee non défini ou égal à 0)');
     }
 
-    // Track le début du quiz
     trackQuizStart(quiz.id, quiz.title.rendered.replace(/<[^>]*>/g, ''));
   }, [quiz]);
 
@@ -503,24 +385,12 @@ export default function QuizPlayer({ quiz, onSkipQuestion }: QuizPlayerProps) {
       setQuizTimeRemaining((prev) => {
         if (prev === null || prev <= 0) {
           clearInterval(interval);
-          // Le temps est écoulé, fermer automatiquement le quiz
           if (!quizCompleted) {
-            console.log('⏱️ Temps écoulé ! Fermeture automatique du quiz...');
-            // Nettoyer le timer sauvegardé
-            if (typeof window !== 'undefined') {
-              localStorage.removeItem(`quiz-timer-${quiz.id}`);
-              localStorage.removeItem(`quiz-start-time-${quiz.id}`);
-            }
             calculateResults();
           }
           return 0;
         }
-        const newTime = prev - 1;
-        // Sauvegarder le temps restant dans localStorage
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(`quiz-timer-${quiz.id}`, newTime.toString());
-        }
-        return newTime;
+        return prev - 1;
       });
     }, 1000);
 
@@ -552,18 +422,6 @@ export default function QuizPlayer({ quiz, onSkipQuestion }: QuizPlayerProps) {
       setTimeRemaining(null);
     }
   }, [currentQuestion, currentQuestionIndex]);
-
-  // Sauvegarder la progression dans localStorage
-  useEffect(() => {
-    if (questions.length > 0) {
-      const progress = {
-        currentQuestionIndex,
-        selectedAnswers,
-        timestamp: Date.now(),
-      };
-      localStorage.setItem(`quiz-progress-${quiz.id}`, JSON.stringify(progress));
-    }
-  }, [currentQuestionIndex, selectedAnswers, quiz.id, questions.length]);
 
   const handleAnswerSelect = (answerKey: string) => {
     setSelectedAnswers({
@@ -603,10 +461,6 @@ export default function QuizPlayer({ quiz, onSkipQuestion }: QuizPlayerProps) {
         newFlags.delete(index);
       } else {
         newFlags.add(index);
-      }
-      // Sauvegarder dans localStorage
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(`quiz-flags-${quiz.id}`, JSON.stringify(Array.from(newFlags)));
       }
       return newFlags;
     });

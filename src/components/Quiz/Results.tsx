@@ -217,13 +217,7 @@ export default function Results({
           {/* Actions */}
           <div className="flex flex-col gap-4 sm:flex-row">
             <Link
-              href={`/quiz/${quizSlug}?reset=true`}
-              onClick={(e) => {
-                // Nettoyer la progression sauvegardée avant de refaire le quiz
-                if (quizId) {
-                  localStorage.removeItem(`quiz-progress-${quizId}`);
-                }
-              }}
+              href={`/quiz/${quizSlug}`}
               className="btn-primary flex-1 py-4 text-center text-lg"
             >
               🔄 Retake Quiz
