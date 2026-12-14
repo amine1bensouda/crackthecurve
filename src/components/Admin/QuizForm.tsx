@@ -90,6 +90,7 @@ export default function QuizForm({ initialData }: QuizFormProps) {
   const [newCourse, setNewCourse] = useState({ title: '', slug: '', description: '' });
   const [newModule, setNewModule] = useState({ title: '', slug: '', courseId: '', description: '', order: 0 });
   const [questionQuery, setQuestionQuery] = useState('');
+  const [selectedQuestionIndex, setSelectedQuestionIndex] = useState(0);
   const [openQuestionIndex, setOpenQuestionIndex] = useState<number | null>(null);
   const [formData, setFormData] = useState<QuizFormData>({
     title: '',
@@ -209,6 +210,15 @@ export default function QuizForm({ initialData }: QuizFormProps) {
     }));
   };
 
+  const jumpToQuestion = (index: number) => {
+    setQuestionQuery('');
+    setSelectedQuestionIndex(index);
+    setOpenQuestionIndex(null);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`admin-question-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
   const handleAddQuestion = () => {
     const nextIndex = formData.questions.length;
     setFormData((prev) => ({
@@ -228,6 +238,8 @@ export default function QuizForm({ initialData }: QuizFormProps) {
         },
       ],
     }));
+    setQuestionQuery('');
+    setSelectedQuestionIndex(nextIndex);
     setOpenQuestionIndex(nextIndex);
   };
 
@@ -249,6 +261,10 @@ export default function QuizForm({ initialData }: QuizFormProps) {
       ...prev,
       questions: prev.questions.filter((_, i) => i !== index).map((q, i) => ({ ...q, order: i })),
     }));
+    setSelectedQuestionIndex((current) => {
+      if (current > index) return current - 1;
+      return Math.min(current, Math.max(0, formData.questions.length - 2));
+    });
     setOpenQuestionIndex((current) => {
       if (current == null) return null;
       if (current === index) return null;
@@ -669,25 +685,20 @@ export default function QuizForm({ initialData }: QuizFormProps) {
               type="search"
               value={questionQuery}
               onChange={(e) => setQuestionQuery(e.target.value)}
-              placeholder="Rechercher une question (texte, formule…)"
+              placeholder="Search a question"
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
             />
-            {formData.questions.length > 6 ? (
+            {formData.questions.length > 1 ? (
               <div className="flex flex-wrap gap-1.5">
                 {formData.questions.map((_, index) => (
                   <button
                     key={`jump-${index}`}
                     type="button"
-                    onClick={() => {
-                      setOpenQuestionIndex(index);
-                      document
-                        .getElementById(`admin-question-${index}`)
-                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }}
-                    className={`min-w-[2rem] rounded-md px-2 py-1 text-xs font-medium ${
-                      openQuestionIndex === index
+                    onClick={() => jumpToQuestion(index)}
+                    className={`h-8 min-w-8 rounded-md px-2 text-sm font-medium ${
+                      !questionQuery.trim() && selectedQuestionIndex === index
                         ? 'bg-indigo-600 text-white'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                     }`}
                   >
                     {index + 1}
@@ -696,19 +707,30 @@ export default function QuizForm({ initialData }: QuizFormProps) {
               </div>
             ) : null}
             <div className="space-y-4">
-              {formData.questions.map((question, index) => {
-                const matchesQuery =
-                  !questionQuery.trim() ||
-                  stripHtml(question.text || '')
-                    .toLowerCase()
-                    .includes(questionQuery.trim().toLowerCase()) ||
-                  question.answers.some((a) =>
-                    stripHtml(a.text || '')
-                      .toLowerCase()
-                      .includes(questionQuery.trim().toLowerCase())
+              {(() => {
+                const query = questionQuery.trim().toLowerCase();
+                const selected = Math.min(selectedQuestionIndex, formData.questions.length - 1);
+                const visible = formData.questions
+                  .map((question, index) => ({ question, index }))
+                  .filter(({ question, index }) => {
+                    if (!query) return index === selected;
+                    const haystack = stripHtml(
+                      [
+                        question.text,
+                        question.explanation,
+                        ...question.answers.map((answer) => `${answer.text} ${answer.explanation}`),
+                      ].join(' ')
+                    ).toLowerCase();
+                    return haystack.includes(query);
+                  });
+                if (visible.length === 0) {
+                  return (
+                    <p className="py-8 text-center text-sm text-gray-500">
+                      No question matches.
+                    </p>
                   );
-                if (!matchesQuery) return null;
-                return (
+                }
+                return visible.map(({ question, index }) => (
                   <QuestionEditor
                     key={question.id || index}
                     question={question}
@@ -720,8 +742,8 @@ export default function QuizForm({ initialData }: QuizFormProps) {
                     onUpdate={(q) => handleUpdateQuestion(index, q)}
                     onDelete={() => handleDeleteQuestion(index)}
                   />
-                );
-              })}
+                ));
+              })()}
             </div>
           </div>
         )}

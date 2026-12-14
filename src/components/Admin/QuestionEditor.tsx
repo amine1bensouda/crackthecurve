@@ -118,35 +118,41 @@ export default function QuestionEditor({
           className="flex-1 text-left min-w-0"
         >
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-gray-500 text-sm font-mono">{expanded ? '[-]' : '[+]'}</span>
             <h3 className="text-lg font-semibold text-gray-900">Question {index + 1}</h3>
-            <span className="text-xs text-gray-500">
-              {localQuestion.answers?.length || 0} réponse(s)
+            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs text-gray-700">
+              {localQuestion.answers?.length || 0} answer{(localQuestion.answers?.length || 0) === 1 ? '' : 's'}
             </span>
-            {correctCount > 0 ? (
-              <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                {correctCount} correcte{correctCount > 1 ? 's' : ''}
-              </span>
-            ) : (
-              <span className="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
-                aucune bonne réponse
-              </span>
-            )}
-            <span className="text-xs text-gray-400">{localQuestion.points} pt</span>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+              correctCount > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+            }`}>
+              {correctCount} correct
+            </span>
+            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs text-gray-700">
+              {localQuestion.points || 0} pt
+            </span>
           </div>
           {!expanded && previewHtml ? (
-            <div className="mt-2 pl-6 text-sm text-gray-700 line-clamp-3 overflow-hidden [&_.katex]:text-[0.95em] [&_.katex-display]:my-0 [&_.katex-display]:inline [&_img]:max-h-16 [&_img]:w-auto">
+            <div className="mt-3 text-sm text-gray-800 [&_.katex]:text-[0.95em] [&_img]:my-2 [&_img]:max-h-[28rem] [&_img]:w-auto [&_img]:max-w-full [&_img]:rounded-md [&_img]:border [&_img]:border-gray-200 [&_img]:bg-white">
               <HtmlWithMathRenderer html={previewHtml} />
             </div>
           ) : null}
         </button>
-        <button
-          type="button"
-          onClick={onDelete}
-          className="px-3 py-1 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium shrink-0"
-        >
-          Delete
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleExpanded}
+            className="rounded-lg bg-gray-900 px-3 py-1 text-sm font-medium text-white hover:bg-gray-800"
+          >
+            {expanded ? 'Close' : 'Open'}
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            className="px-3 py-1 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium"
+          >
+            Delete
+          </button>
+        </div>
       </div>
 
       {expanded ? (
