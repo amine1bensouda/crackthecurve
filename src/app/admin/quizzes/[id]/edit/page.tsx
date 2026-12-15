@@ -38,12 +38,12 @@ export default async function EditQuizPage({ params }: { params: { id: string } 
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-[#eeeaf4]">
       <div>
-        <h1 className="text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2">
-          Edit Quiz
+        <h1 className="mb-2 text-4xl font-bold tracking-tight text-[#eeeaf4]">
+          Modifier le quiz
         </h1>
-        <p className="text-gray-600">{quiz.title}</p>
+        <p className="text-[rgba(238,234,244,0.55)]">{quiz.title}</p>
       </div>
       <EditQuizClient quizId={quiz.id} />
     </div>

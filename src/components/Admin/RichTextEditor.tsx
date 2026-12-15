@@ -1,137 +1,105 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import EditorErrorBoundary from './EditorErrorBoundary';
-import HtmlWithMathRenderer from '@/components/Common/HtmlWithMathRenderer';
+import { checkAdminResponse } from '@/lib/admin-session-client';
 import { restoreQuestionMarkup } from '@/lib/utils';
+import HtmlWithMathRenderer from '@/components/Common/HtmlWithMathRenderer';
 
-const ReactQuill = dynamic(
-  async () => {
-    const { default: RQ } = await import('react-quill');
-    // eslint-disable-next-line react/display-name
-    return ({ forwardedRef, ...props }: any) => <RQ ref={forwardedRef} {...props} />;
-  },
-  {
-    ssr: false,
-    loading: () => (
-      <div className="min-h-[100px] rounded-lg border border-gray-300 bg-gray-50 p-3 text-sm text-gray-400">
-        Loading editor…
-      </div>
-    ),
-  }
-);
+// Import dynamique pour éviter les erreurs SSR
+const ReactQuill = dynamic(() => import('react-quill'), { ssr: false });
+
+type EditorMode = 'visual' | 'source' | 'latex';
 
 interface RichTextEditorProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  /** Hauteur réduite pour réponses / explications */
   compact?: boolean;
-  /** Affiche un aperçu KaTeX sous l'éditeur quand le texte contient du LaTeX */
+  /** Aperçu KaTeX sous l'éditeur quand le texte contient des maths */
   showMathPreview?: boolean;
 }
 
-function PlainTextFallback({
-  value,
-  onChange,
-  placeholder,
-  compact,
-}: RichTextEditorProps) {
-  return (
-    <textarea
-      value={typeof value === 'string' ? value : ''}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      rows={compact ? 3 : 6}
-      className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-    />
-  );
+function contentHasMath(value: string): boolean {
+  return /\$|\\begin\{|\\frac|\\text\{/.test(value);
 }
 
-function QuillEditorInner({
+async function uploadImageFile(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append('image', file);
+  const res = await fetch('/api/admin/upload/image', {
+    method: 'POST',
+    body: formData,
+    credentials: 'include',
+  });
+  checkAdminResponse(res);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.url) {
+    throw new Error(data.error || 'Image upload failed');
+  }
+  return data.url as string;
+}
+
+export default function RichTextEditor({
   value,
   onChange,
-  placeholder = 'Enter text...',
+  placeholder = 'Saisissez le texte…',
   className = '',
   compact = false,
   showMathPreview = false,
 }: RichTextEditorProps) {
-  const safeValue = typeof value === 'string' ? value : value == null ? '' : String(value);
-  const [localValue, setLocalValue] = useState(safeValue);
-  const [usePlain, setUsePlain] = useState(false);
-  const [mode, setMode] = useState<'visual' | 'source'>(() =>
-    safeValue.includes('$') ? 'source' : 'visual'
+  const [localValue, setLocalValue] = useState(value);
+  const [mode, setMode] = useState<EditorMode>(() =>
+    (value || '').includes('$') ? 'source' : 'visual'
   );
+  const [uploading, setUploading] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const quillRef = useRef<any>(null);
-  const hasMath = /\$|\\begin\{|\\frac|\\text\{/.test(localValue || '');
+  const uploadingRef = useRef(setUploading);
+  uploadingRef.current = setUploading;
+  const localValueRef = useRef(localValue);
+  localValueRef.current = localValue;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   useEffect(() => {
-    setLocalValue(typeof value === 'string' ? value : value == null ? '' : String(value));
+    setLocalValue(value);
   }, [value]);
 
-  const handleChange = useCallback(
-    (newValue: string) => {
-      setLocalValue(newValue);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = setTimeout(() => onChange(newValue), 300);
-    },
-    [onChange]
-  );
+  const handleChange = (newValue: string) => {
+    setLocalValue(newValue);
+
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+
+    timeoutRef.current = setTimeout(() => {
+      onChange(newValue);
+    }, 300);
+  };
 
   useEffect(() => {
     return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+        onChangeRef.current(localValueRef.current);
+      }
     };
   }, []);
 
-  const imageHandler = useCallback(() => {
-    const input = document.createElement('input');
-    input.setAttribute('type', 'file');
-    input.setAttribute('accept', 'image/jpeg,image/png,image/gif,image/webp');
-    input.click();
-
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      if (!file) return;
-
-      try {
-        const formData = new FormData();
-        formData.append('image', file);
-        const res = await fetch('/api/admin/upload/image', {
-          method: 'POST',
-          body: formData,
-          credentials: 'include',
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !(data as { url?: string }).url) {
-          alert((data as { error?: string }).error || 'Image upload failed');
-          return;
-        }
-        const url = (data as { url: string }).url;
-
-        const editor = quillRef.current?.getEditor?.() || quillRef.current?.editor || null;
-        if (editor) {
-          const range = editor.getSelection(true);
-          const index = range?.index ?? editor.getLength();
-          editor.insertEmbed(index, 'image', url);
-          editor.setSelection(index + 1);
-          const html = editor.root?.innerHTML;
-          if (typeof html === 'string') {
-            setLocalValue(html);
-            onChange(html);
-          }
-        } else {
-          const next = `${localValue || ''}<p><img src="${url}" alt="" /></p>`;
-          setLocalValue(next);
-          onChange(next);
-        }
-      } catch (error) {
-        console.error('Image upload error:', error);
-        alert('Image upload failed');
+  // Flush pending debounce so parent state is current before form submit
+  useEffect(() => {
+    const flush = () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+        onChange(localValue);
       }
     };
+    window.addEventListener('richtext-flush', flush);
+    return () => window.removeEventListener('richtext-flush', flush);
   }, [localValue, onChange]);
 
   const modules = useMemo(
@@ -149,160 +117,190 @@ function QuillEditorInner({
           ['clean'],
         ],
         handlers: {
-          image: imageHandler,
+          // Classic function: Quill binds `this` to the toolbar (has `.quill`)
+          image: function (this: { quill: {
+            getSelection: (focus?: boolean) => { index: number } | null;
+            insertEmbed: (index: number, type: string, value: string, source?: string) => void;
+            setSelection: (index: number) => void;
+          } }) {
+            const quill = this.quill;
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/jpeg,image/png,image/gif,image/webp';
+            input.click();
+
+            input.onchange = async () => {
+              const file = input.files?.[0];
+              if (!file) return;
+
+              uploadingRef.current(true);
+              try {
+                const url = await uploadImageFile(file);
+                const range = quill.getSelection(true);
+                const index = range?.index ?? 0;
+                quill.insertEmbed(index, 'image', url, 'user');
+                quill.setSelection(index + 1);
+              } catch (err) {
+                console.error('Rich text image upload failed:', err);
+                alert(err instanceof Error ? err.message : 'Image upload failed');
+              } finally {
+                uploadingRef.current(false);
+              }
+            };
+          },
         },
       },
       clipboard: {
         matchVisual: false,
       },
     }),
-    [imageHandler]
-  );
-
-  const formats = useMemo(
-    () => [
-      'header',
-      'font',
-      'size',
-      'bold',
-      'italic',
-      'underline',
-      'strike',
-      'blockquote',
-      'list',
-      'bullet',
-      'indent',
-      'color',
-      'background',
-      'align',
-      'link',
-      'image',
-      'video',
-    ],
     []
   );
 
+  const formats = [
+    'header',
+    'font',
+    'size',
+    'bold',
+    'italic',
+    'underline',
+    'strike',
+    'blockquote',
+    'list',
+    'bullet',
+    'indent',
+    'color',
+    'background',
+    'align',
+    'link',
+    'image',
+    'video',
+  ];
+
   const minHeight = compact ? 100 : 200;
-  const showSource = usePlain || mode === 'source';
+  const modes: { id: EditorMode; label: string }[] = [
+    { id: 'visual', label: 'Visuel' },
+    { id: 'source', label: 'Source' },
+    { id: 'latex', label: 'LaTeX' },
+  ];
+  const sourceMode = mode === 'source' || mode === 'latex';
 
   return (
     <div className={`rich-text-editor ${compact ? 'rich-text-editor-compact' : ''} ${className}`}>
-      <div className="mb-1 flex items-center justify-end gap-1">
-        <button
-          type="button"
-          onClick={() => setMode('visual')}
-          className={`rounded-md px-2 py-1 text-xs font-medium ${
-            !showSource
-              ? 'bg-indigo-600 text-white'
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-          }`}
-        >
-          Visuel
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode('source')}
-          className={`rounded-md px-2 py-1 text-xs font-medium ${
-            showSource
-              ? 'bg-indigo-600 text-white'
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-          }`}
-        >
-          Source / LaTeX
-        </button>
+      <div className="mb-2 flex w-fit rounded-lg bg-gray-100 p-0.5">
+        {modes.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setMode(item.id)}
+            className={`rounded-md px-2.5 py-1 text-xs font-medium ${
+              mode === item.id ? 'bg-white' : ''
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
-      {showSource ? (
-        <PlainTextFallback
-          value={localValue}
-          onChange={handleChange}
-          placeholder={placeholder}
-          compact={compact}
-        />
-      ) : (
-        <>
-          <style
-            dangerouslySetInnerHTML={{
-              __html: `
-        .rich-text-editor .ql-container { min-height: ${minHeight}px; font-size: 14px; }
-        .rich-text-editor .ql-editor { min-height: ${minHeight}px; }
+      {uploading && (
+        <p className="mb-2 text-xs font-medium text-amber-200">Uploading image…</p>
+      )}
+      <style jsx global>{`
+        .rich-text-editor .ql-container {
+          min-height: ${minHeight}px;
+          font-size: 14px;
+        }
+        .rich-text-editor .ql-editor {
+          min-height: ${minHeight}px;
+        }
         .rich-text-editor-compact .ql-container,
-        .rich-text-editor-compact .ql-editor { min-height: 100px; }
+        .rich-text-editor-compact .ql-editor {
+          min-height: 100px;
+        }
         .rich-text-editor .ql-toolbar {
-          border-top: 1px solid #d1d5db;
-          border-left: 1px solid #d1d5db;
-          border-right: 1px solid #d1d5db;
-          border-radius: 8px 8px 0 0;
-          background-color: #f9fafb;
+          border-top: 1px solid rgba(255, 255, 255, 0.12);
+          border-left: 1px solid rgba(255, 255, 255, 0.12);
+          border-right: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: 12px 12px 0 0;
+          background-color: #16162a;
         }
         .rich-text-editor .ql-container {
-          border-bottom: 1px solid #d1d5db;
-          border-left: 1px solid #d1d5db;
-          border-right: 1px solid #d1d5db;
-          border-radius: 0 0 8px 8px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+          border-left: 1px solid rgba(255, 255, 255, 0.12);
+          border-right: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: 0 0 12px 12px;
+          background: #0e0e1a;
+        }
+        .rich-text-editor .ql-editor {
+          color: #eeeaf4;
+          background: #0e0e1a;
         }
         .rich-text-editor .ql-editor.ql-blank::before {
-          color: #9ca3af;
+          color: rgba(238, 234, 244, 0.35);
           font-style: normal;
+        }
+        .rich-text-editor .ql-stroke {
+          stroke: rgba(238, 234, 244, 0.65);
+        }
+        .rich-text-editor .ql-fill {
+          fill: rgba(238, 234, 244, 0.65);
+        }
+        .rich-text-editor .ql-picker-label {
+          color: rgba(238, 234, 244, 0.75);
+        }
+        .rich-text-editor .ql-editor strong,
+        .rich-text-editor .ql-editor b {
+          font-weight: 700 !important;
+        }
+        .rich-text-editor .ql-editor u {
+          text-decoration: underline;
+        }
+        .rich-text-editor .ql-editor u strong,
+        .rich-text-editor .ql-editor strong u,
+        .rich-text-editor .ql-editor u b,
+        .rich-text-editor .ql-editor b u {
+          font-weight: 700 !important;
+          text-decoration: underline;
         }
         .rich-text-editor .ql-editor img {
           max-width: 100%;
           height: auto;
-          display: inline-block;
         }
-      `,
-            }}
-          />
-          <EditorErrorBoundary
-            onError={() => setUsePlain(true)}
-            fallback={
-              <PlainTextFallback
-                value={localValue}
-                onChange={handleChange}
-                placeholder={placeholder}
-                compact={compact}
-              />
-            }
-          >
-            <ReactQuill
-              forwardedRef={quillRef}
-              theme="snow"
-              value={localValue}
-              onChange={handleChange}
-              modules={modules}
-              formats={formats}
-              placeholder={placeholder}
-            />
-          </EditorErrorBoundary>
-        </>
+      `}</style>
+      {mode === 'latex' && (
+        <p className="mb-2 text-xs text-gray-500">
+          Inline : <span className="font-mono">$...$</span> — bloc :{' '}
+          <span className="font-mono">$$...$$</span>
+        </p>
       )}
-      {showMathPreview && hasMath ? (
-        <div className="mt-2 rounded-lg border border-indigo-100 bg-indigo-50/50 p-3">
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-indigo-600">
-            Aperçu maths
-          </p>
-          <HtmlWithMathRenderer
-            html={restoreQuestionMarkup(localValue)}
-            className="text-sm text-gray-800 [&_.katex-display]:my-1"
-          />
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-export default function RichTextEditor(props: RichTextEditorProps) {
-  return (
-    <EditorErrorBoundary
-      fallback={
-        <PlainTextFallback
-          value={typeof props.value === 'string' ? props.value : ''}
-          onChange={props.onChange}
-          placeholder={props.placeholder}
-          compact={props.compact}
+      {sourceMode ? (
+        <textarea
+          value={localValue}
+          onChange={(event) => handleChange(event.target.value)}
+          placeholder={placeholder}
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="off"
+          className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm focus:border-transparent focus:ring-2 focus:ring-indigo-500"
+          style={{ minHeight }}
         />
-      }
-    >
-      <QuillEditorInner {...props} />
-    </EditorErrorBoundary>
+      ) : (
+        <ReactQuill
+          theme="snow"
+          value={localValue}
+          onChange={handleChange}
+          modules={modules}
+          formats={formats}
+          placeholder={placeholder}
+        />
+      )}
+      {showMathPreview && contentHasMath(localValue) && (
+        <div className="mt-2 rounded-lg border border-gray-300 bg-gray-50 p-3 text-sm">
+          <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+            Aperçu
+          </p>
+          <HtmlWithMathRenderer html={restoreQuestionMarkup(localValue)} />
+        </div>
+      )}
+    </div>
   );
 }

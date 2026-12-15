@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { generateSlug } from '@/lib/utils';
 import { invalidatePublishedQuizzesCache } from '@/lib/cache';
+import { adminGuard } from '@/lib/admin-auth';
 
 
 export const dynamic = 'force-dynamic';
@@ -9,10 +10,11 @@ export const dynamic = 'force-dynamic';
 /**
  * POST /api/admin/quizzes
  * Crée un nouveau quiz (admin uniquement)
- * TODO: Ajouter authentification
  */
 export async function POST(request: NextRequest) {
   try {
+    const denied = await adminGuard();
+    if (denied) return denied;
     const body = await request.json();
     const {
       title,

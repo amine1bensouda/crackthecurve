@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import { checkAdminResponse } from '@/lib/admin-session-client';
 
 interface ImageUploadFieldProps {
   label?: string;
@@ -32,16 +33,18 @@ export default function ImageUploadField({
       const res = await fetch('/api/admin/upload/image', {
         method: 'POST',
         body: formData,
+        credentials: 'include',
       });
+      checkAdminResponse(res);
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Upload failed');
+        throw new Error(data.error || 'Échec de l’envoi');
       }
       if (data.url) {
         onChange(data.url);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de l\'import');
+      setError(err instanceof Error ? err.message : 'Erreur d’envoi');
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -66,18 +69,18 @@ export default function ImageUploadField({
           />
           <label
             htmlFor="image-upload-field"
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm font-medium cursor-pointer hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed ${uploading ? 'opacity-70' : ''}`}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 bg-[#0e0e1a] px-4 py-2 text-sm font-medium text-[#eeeaf4] transition-colors hover:border-[#f5c14a]/40 hover:text-[#f5c14a] disabled:cursor-not-allowed disabled:opacity-50 ${uploading ? 'opacity-70' : ''}`}
           >
             {uploading ? (
-              <>⏳ Import en cours...</>
+              <>⏳ Envoi…</>
             ) : (
-              <>📁 Importer une image</>
+              <>📁 Envoyer une image</>
             )}
           </label>
-          <span className="text-xs text-gray-500">JPEG, PNG, GIF, WebP, max 5 Mo</span>
+          <span className="text-xs text-gray-500">JPEG, PNG, GIF, WebP. 5 Mo max.</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-500">or</span>
+          <span className="text-sm text-gray-500">ou</span>
         </div>
         <input
           type="url"
@@ -91,14 +94,14 @@ export default function ImageUploadField({
         )}
         {value && (
           <div className="mt-2">
-            <p className="text-xs text-gray-500 mb-1">Preview:</p>
+            <p className="text-xs text-gray-500 mb-1">Aperçu :</p>
             <div className="relative w-32 h-32 rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={value}
                 alt=""
                 className="object-cover w-full h-full"
-                onError={() => setError('Image not accessible')}
+                onError={() => setError('Image inaccessible')}
               />
             </div>
           </div>

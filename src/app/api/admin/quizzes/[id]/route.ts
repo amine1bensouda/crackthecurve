@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { invalidatePublishedQuizzesCache } from '@/lib/cache';
 import { prisma } from '@/lib/db';
 import { generateSlug } from '@/lib/utils';
+import { adminGuard } from '@/lib/admin-auth';
 
 
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,8 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
+    const denied = await adminGuard();
+    if (denied) return denied;
     const decodedId = decodeURIComponent(params.id);
     let quiz = await prisma.quiz.findUnique({
       where: { id: decodedId },
@@ -99,13 +102,14 @@ export async function GET(
 /**
  * PUT /api/admin/quizzes/[id]
  * Met à jour un quiz existant
- * TODO: Ajouter authentification
  */
 export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    const denied = await adminGuard();
+    if (denied) return denied;
     const full = isFullRequest(request);
     const body = await request.json();
     const {

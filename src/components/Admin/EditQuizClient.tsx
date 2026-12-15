@@ -47,6 +47,17 @@ export default function EditQuizClient({ quizId }: { quizId: string }) {
   const [quiz, setQuiz] = useState<QuizPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [initialOpenQuestionIndex, setInitialOpenQuestionIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('question');
+    if (raw && /^\d+$/.test(raw)) {
+      const number = parseInt(raw, 10);
+      if (number > 0) setInitialOpenQuestionIndex(number - 1);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,11 +69,11 @@ export default function EditQuizClient({ quizId }: { quizId: string }) {
           credentials: 'include',
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to load quiz');
+        if (!res.ok) throw new Error(data.error || 'Impossible de charger le quiz');
         if (!cancelled) setQuiz(data);
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : 'Failed to load quiz');
+          setError(e instanceof Error ? e.message : 'Impossible de charger le quiz');
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -75,16 +86,16 @@ export default function EditQuizClient({ quizId }: { quizId: string }) {
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-600">
-        Loading quiz…
+      <div className="rounded-xl border border-white/10 bg-[#12121f] p-8 text-center text-[rgba(238,234,244,0.65)]">
+        Chargement du quiz…
       </div>
     );
   }
 
   if (error || !quiz) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-center text-red-700">
-        {error || 'Quiz not found'}
+      <div className="rounded-xl border border-red-400/40 bg-red-500/10 p-8 text-center text-red-200">
+        {error || 'Quiz introuvable'}
       </div>
     );
   }
@@ -102,14 +113,17 @@ export default function EditQuizClient({ quizId }: { quizId: string }) {
       />
       <EditorErrorBoundary
         fallback={
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-amber-900">
+          <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 p-6 text-amber-100">
             Impossible d&apos;afficher le formulaire d&apos;édition. Rechargez la page
             (Ctrl+F5). Si le problème continue, éditez un quiz plus court ou retirez
             les images base64.
           </div>
         }
       >
-        <QuizForm initialData={formData} />
+        <QuizForm
+          initialData={formData}
+          initialOpenQuestionIndex={initialOpenQuestionIndex}
+        />
       </EditorErrorBoundary>
     </div>
   );

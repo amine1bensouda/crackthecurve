@@ -10,10 +10,9 @@ export default function ConditionalLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isAdminLogin = pathname === '/admin/login';
+  const isAdminArea = pathname?.startsWith('/admin') ?? false;
 
-  // Ne pas afficher Header/Footer sur la page de login admin
-  if (isAdminLogin) {
+  if (isAdminArea) {
     return <>{children}</>;
   }
 
