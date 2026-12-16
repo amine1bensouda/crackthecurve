@@ -39,17 +39,17 @@ export default function AdminNav() {
     href === '/admin' ? pathname === '/admin' : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <nav className="admin-nav sticky top-0 z-[60] border-b border-white/10 bg-[#080810]/98 shadow-[0_8px_32px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+    <nav className="admin-nav sticky top-0 z-[60] border-b border-gray-200 bg-white shadow-lg">
       <div className="px-4 py-3 sm:px-6">
         <div className="flex items-center justify-between gap-4">
           <Link
             href="/admin"
-            className="shrink-0 whitespace-nowrap text-xl font-semibold tracking-wide text-[#eeeaf4] sm:text-2xl"
+            className="shrink-0 whitespace-nowrap bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-xl font-bold text-transparent sm:text-2xl"
           >
-            <span className="text-[#f5c14a]">Admin</span> Panel
+            Admin Panel
           </Link>
           <div className="flex shrink-0 items-center gap-3">
-            <Link href="/" className="whitespace-nowrap text-sm font-medium text-[rgba(238,234,244,0.65)] hover:text-[#eeeaf4]">
+            <Link href="/" className="whitespace-nowrap text-sm font-medium text-gray-600 hover:text-gray-900">
               Voir le site
             </Link>
             <button
@@ -68,8 +68,8 @@ export default function AdminNav() {
               href={item.href}
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
                 isActive(item.href)
-                  ? 'bg-[#f5c14a]/15 text-[#f5c14a]'
-                  : 'text-[rgba(238,234,244,0.75)] hover:bg-white/5 hover:text-[#eeeaf4]'
+                  ? 'bg-indigo-100 text-indigo-700'
+                  : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
               <span aria-hidden="true">{item.icon}</span>

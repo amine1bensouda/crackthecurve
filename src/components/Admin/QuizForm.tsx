@@ -406,14 +406,14 @@ export default function QuizForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {sessionError && (
-        <div role="alert" className="sticky top-4 z-50 rounded-lg border border-amber-400 bg-[#12121f] p-4 text-amber-200">
+        <div role="alert" className="sticky top-4 z-50 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900">
           <p>{sessionError}</p>
           <a href="/admin/login" target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-semibold underline">
             Se connecter dans un nouvel onglet
           </a>
         </div>
       )}
-      <div className="admin-surface rounded-2xl border border-white/10 bg-[#12121f] shadow-lg p-6 space-y-6">
+      <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg space-y-6">
         {/* Informations de base */}
         <div>
           <h2 className="text-2xl font-bold text-gray-900 mb-4">Informations de base</h2>
@@ -718,7 +718,7 @@ export default function QuizForm({
       />
 
       {/* Questions */}
-      <div className="admin-surface rounded-2xl border border-white/10 bg-[#12121f] shadow-lg p-6">
+      <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl font-bold text-gray-900">Questions</h2>
           <button
@@ -808,7 +808,7 @@ export default function QuizForm({
       {/* Actions */}
       <div className="flex flex-col items-end gap-3">
         {statusMessage && (
-          <p className="text-sm font-medium text-amber-200">{statusMessage}</p>
+          <p className="text-sm font-medium text-amber-700">{statusMessage}</p>
         )}
         <div className="flex items-center justify-end space-x-4">
           <button

@@ -202,7 +202,7 @@ export default function RichTextEditor({
         ))}
       </div>
       {uploading && (
-        <p className="mb-2 text-xs font-medium text-amber-200">Uploading image…</p>
+        <p className="mb-2 text-xs font-medium text-amber-700">Envoi de l’image…</p>
       )}
       <style jsx global>{`
         .rich-text-editor .ql-container {
@@ -217,35 +217,26 @@ export default function RichTextEditor({
           min-height: 100px;
         }
         .rich-text-editor .ql-toolbar {
-          border-top: 1px solid rgba(255, 255, 255, 0.12);
-          border-left: 1px solid rgba(255, 255, 255, 0.12);
-          border-right: 1px solid rgba(255, 255, 255, 0.12);
-          border-radius: 12px 12px 0 0;
-          background-color: #16162a;
+          border-top: 1px solid #d1d5db;
+          border-left: 1px solid #d1d5db;
+          border-right: 1px solid #d1d5db;
+          border-radius: 8px 8px 0 0;
+          background-color: #f9fafb;
         }
         .rich-text-editor .ql-container {
-          border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-          border-left: 1px solid rgba(255, 255, 255, 0.12);
-          border-right: 1px solid rgba(255, 255, 255, 0.12);
-          border-radius: 0 0 12px 12px;
-          background: #0e0e1a;
+          border-bottom: 1px solid #d1d5db;
+          border-left: 1px solid #d1d5db;
+          border-right: 1px solid #d1d5db;
+          border-radius: 0 0 8px 8px;
+          background: #ffffff;
         }
         .rich-text-editor .ql-editor {
-          color: #eeeaf4;
-          background: #0e0e1a;
+          color: #111827;
+          background: #ffffff;
         }
         .rich-text-editor .ql-editor.ql-blank::before {
-          color: rgba(238, 234, 244, 0.35);
+          color: #9ca3af;
           font-style: normal;
-        }
-        .rich-text-editor .ql-stroke {
-          stroke: rgba(238, 234, 244, 0.65);
-        }
-        .rich-text-editor .ql-fill {
-          fill: rgba(238, 234, 244, 0.65);
-        }
-        .rich-text-editor .ql-picker-label {
-          color: rgba(238, 234, 244, 0.75);
         }
         .rich-text-editor .ql-editor strong,
         .rich-text-editor .ql-editor b {
@@ -268,7 +259,7 @@ export default function RichTextEditor({
       `}</style>
       {mode === 'latex' && (
         <p className="mb-2 text-xs text-gray-500">
-          Inline : <span className="font-mono">$...$</span> — bloc :{' '}
+          Inline : <span className="font-mono">$...$</span>, bloc :{' '}
           <span className="font-mono">$$...$$</span>
         </p>
       )}

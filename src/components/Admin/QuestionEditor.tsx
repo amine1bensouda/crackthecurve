@@ -108,7 +108,7 @@ export default function QuestionEditor({
   return (
     <div
       id={`admin-question-${index}`}
-      className="scroll-mt-4 rounded-lg border border-white/10 bg-[#0e0e1a]"
+      className="scroll-mt-4 overflow-hidden rounded-lg border border-gray-300 bg-gray-50"
     >
       <div className="flex items-start gap-3 p-4">
         <button
@@ -118,14 +118,16 @@ export default function QuestionEditor({
           className="min-w-0 flex-1 text-left"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-lg font-semibold text-[#eeeaf4]">Question {index + 1}</span>
-            <span className="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-xs text-[#eeeaf4]">
+            <span className="text-lg font-semibold text-gray-900">Question {index + 1}</span>
+            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs text-gray-700">
               {countLabel(localQuestion.answers.length, 'réponse', 'réponses')}
             </span>
-            <span className="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-xs text-[#eeeaf4]">
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+              correctCount > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+            }`}>
               {countLabel(correctCount, 'bonne', 'bonnes')}
             </span>
-            <span className="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-xs text-[#eeeaf4]">
+            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs text-gray-700">
               {countLabel(localQuestion.points || 0, 'pt', 'pts')}
             </span>
             <span className="ml-auto text-xs font-medium text-gray-500">
@@ -133,7 +135,7 @@ export default function QuestionEditor({
             </span>
           </div>
           {!isExpanded && (
-            <div className="mt-2 text-sm text-[#eeeaf4]">
+            <div className="mt-2 text-sm text-gray-800">
               {localQuestion.text?.trim() ? (
                 <HtmlWithMathRenderer html={previewHtml} className="quiz-text line-clamp-3" />
               ) : (
@@ -152,13 +154,13 @@ export default function QuestionEditor({
       </div>
 
       {isExpanded && (
-        <div className="space-y-4 border-t border-white/10 p-6">
-          <div className="rounded-lg border border-white/10 bg-[#16162a] p-4">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <div className="space-y-4 border-t border-gray-200 p-6">
+          <div className="rounded-lg border border-indigo-100 bg-white p-4">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-indigo-600">
               Aperçu (comme l’élève le voit)
             </p>
             {localQuestion.text?.trim() ? (
-              <HtmlWithMathRenderer html={previewHtml} className="quiz-text text-lg leading-relaxed" />
+              <HtmlWithMathRenderer html={previewHtml} className="quiz-text text-lg leading-relaxed text-gray-900" />
             ) : (
               <p className="text-sm italic text-gray-500">Question vide</p>
             )}
@@ -167,10 +169,10 @@ export default function QuestionEditor({
                 {localQuestion.answers.map((answer, answerIndex) => (
                   <li
                     key={answer.id || answerIndex}
-                    className={`rounded-md px-3 py-2 text-sm ${
+                    className={`rounded-md border px-3 py-2 text-sm ${
                       answer.isCorrect
-                        ? 'bg-emerald-500/15 text-emerald-300'
-                        : 'bg-white/5 text-[#eeeaf4]'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : 'border-gray-200 bg-gray-50 text-gray-800'
                     }`}
                   >
                     {answer.text?.trim() ? (
@@ -257,7 +259,7 @@ export default function QuestionEditor({
               </div>
               <div className="space-y-3">
                 {localQuestion.answers.map((answer, answerIndex) => (
-                  <div key={answerIndex} className="rounded-lg border border-white/10 bg-[#0e0e1a] p-4">
+                  <div key={answerIndex} className="rounded-lg border border-gray-200 bg-white p-4">
                     <div className="flex items-start space-x-3">
                       <input
                         type="checkbox"
@@ -324,7 +326,7 @@ export default function QuestionEditor({
                   </button>
                 ) : (
                   localQuestion.answers.map((answer, answerIndex) => (
-                    <div key={answerIndex} className="rounded-lg border border-white/10 bg-[#0e0e1a] p-4">
+                    <div key={answerIndex} className="rounded-lg border border-gray-200 bg-white p-4">
                       <div className="flex items-start space-x-3">
                         <div className="flex-1 space-y-2">
                           <label className="block text-sm font-medium text-gray-700">Réponse attendue *</label>

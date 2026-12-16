@@ -86,7 +86,7 @@ export default function EditQuizClient({ quizId }: { quizId: string }) {
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-white/10 bg-[#12121f] p-8 text-center text-[rgba(238,234,244,0.65)]">
+      <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-600">
         Chargement du quiz…
       </div>
     );
@@ -94,7 +94,7 @@ export default function EditQuizClient({ quizId }: { quizId: string }) {
 
   if (error || !quiz) {
     return (
-      <div className="rounded-xl border border-red-400/40 bg-red-500/10 p-8 text-center text-red-200">
+      <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-center text-red-700">
         {error || 'Quiz introuvable'}
       </div>
     );
@@ -113,7 +113,7 @@ export default function EditQuizClient({ quizId }: { quizId: string }) {
       />
       <EditorErrorBoundary
         fallback={
-          <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 p-6 text-amber-100">
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-amber-900">
             Impossible d&apos;afficher le formulaire d&apos;édition. Rechargez la page
             (Ctrl+F5). Si le problème continue, éditez un quiz plus court ou retirez
             les images base64.
